@@ -22,7 +22,7 @@ Al tocar un monstruo empieza el combate, con la sala de fondo. Cada acción dice
 
 | Combate | Jefe de la Cripta | Jefe final |
 | --- | --- | --- |
-| ![Combate contra un jabalí y un murciélago: el panel de acciones con la descripción de Atacar y la ficha de la ronin](docs/capturas/combate.png) | ![Combate contra la Reina Araña: la ronin envenenada y el registro de lo que ha pasado](docs/capturas/jefe.png) | ![Combate contra el Rey sin Charca, que anuncia un golpe fuerte](docs/capturas/rey.png) |
+| ![Combate contra un jabalí y un murciélago: el menú de acciones junto a la ronin, su ficha abajo y lo que hace Atacar arriba](docs/capturas/combate.png) | ![Combate contra la Reina Araña en la Cripta: la ronin envenenada](docs/capturas/jefe.png) | ![Combate contra el Rey sin Charca, que anuncia un golpe fuerte](docs/capturas/rey.png) |
 
 ### Qué hay en una partida
 
@@ -31,22 +31,25 @@ Al tocar un monstruo empieza el combate, con la sala de fondo. Cada acción dice
 - **Progresión:** cada nivel da puntos para repartir; el equipo sale de los cofres y del botín, y la heroína lo lleva puesto.
 - **Variedad entre partidas:** presagios por zona (luna roja, manada, fuente seca, coraza), salas violetas con un jefe opcional, un cofre que muerde y salas de evento: un altar que cambia vida o magia por experiencia, un desafío de tres combates seguidos, un ermitaño que comparte sus provisiones y un puesto donde cambiar el equipo que sobra por pociones.
 - **Reto del día:** el Bosque en corto, con el mismo mapa para todo el mundo durante el día y un récord por rana. Se puede quitar de la portada en Controles o en Ajustes.
+- **La hoguera:** en la sala de descanso de cada zona, encenderla deja un punto de control. Si caes en esa zona vuelves a su lado gastando una brasa (Fácil 3, Normal 1, Difícil ninguna); contra el jefe final no hay vuelta.
 - **Bestiario y logros**, y la partida se guarda al entrar en cada sala por si se cierra el navegador (sin trampas: un combate a medias se repite desde el principio).
 
 | Elige heroína | Inventario | Bestiario |
 | --- | --- | --- |
 | ![Las dos ranas con sus estadísticas](docs/capturas/seleccion.png) | ![Inventario: la ronin con sus barras, estadísticas, equipo y habilidades](docs/capturas/inventario.png) | ![Bestiario con los monstruos vencidos y el resto en silueta](docs/capturas/bestiario.png) |
-| **Salas de evento** | **Reto del día** | |
-| ![El altar: ofrecer vida, ofrecer magia o marcharse, con lo que cuesta cada trato](docs/capturas/altar.png) | ![Tarjeta final del reto: Guardián vencido, el tiempo y el mejor de hoy con esa rana](docs/capturas/reto.png) | |
+| **Salas de evento** | **El puesto del mercader** | **La hoguera** |
+| ![El altar: ofrecer vida, ofrecer magia o marcharse, con lo que cuesta cada trato](docs/capturas/altar.png) | ![El puesto abandonado del mercader en una sala del Bosque: mesa, toldo a rayas, cajas y un farol](docs/capturas/mercader.png) | ![La hoguera recién encendida junto a la fuente, con su aviso: si caes en esta zona, vuelves aquí](docs/capturas/hoguera.png) |
+| **Reto del día** | | |
+| ![Tarjeta final del reto: Guardián vencido, el tiempo y el mejor de hoy con esa rana](docs/capturas/reto.png) | | |
 
 ### En el móvil
 
-De pie, la cámara sigue a la heroína, el combate se apila en una columna y los menús van en pestañas.
+De pie, la cámara sigue a la heroína, el menú del combate sale junto a la rana con su ficha debajo y los menús van en pestañas.
 
 <p>
   <img src="docs/capturas/movil_mapa.png" width="260" alt="El mapa del Bosque en un móvil en vertical: la sala sigue a la heroína bajo el HUD">
   &nbsp;
-  <img src="docs/capturas/movil_combate.png" width="260" alt="Un combate en un móvil en vertical: los monstruos arriba y el panel de acciones abajo">
+  <img src="docs/capturas/movil_combate.png" width="260" alt="Un combate en un móvil en vertical: los monstruos arriba, el menú junto a la rana y su ficha abajo">
 </p>
 
 ## Controles
