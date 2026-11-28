@@ -574,6 +574,8 @@ export interface Hd2dJson {
     plantilla: string;
     semilla: number;
     encuadre: { x: number; z: number; ancho: number };
+    /** Casillas de ancho que se ven como mínimo cuando la sala de fondo cubre una ventana vertical (y se recorta). */
+    anchoVertical: number;
     ronin: number[];
     maga: number[];
     murcielago: number[];

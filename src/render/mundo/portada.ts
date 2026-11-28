@@ -1,5 +1,7 @@
+import { anchoPortada } from '../../core/encuadre';
 import type { Sala, Tile } from '../../core/sala';
 import type { Direccion, Hd2dJson, ZonaHd2d } from '../../core/types';
+import { rectSala } from '../pantalla';
 import type { Sprite } from '../recursos';
 import type { Actor, Mundo, VistaSala } from './mundo';
 
@@ -24,10 +26,23 @@ export function crearPortada(
   let vista: VistaSala | null = null;
   // Cada actor con su sitio, animación, dirección y desfase (para que no se muevan a la vez).
   let actores: [Actor, number[], string, Direccion, number][] = [];
+  // El encuadre se ensancha en una ventana vertical (y vuelve al girarla): la vista guarda este mismo objeto.
+  const encuadre = { ...datos.encuadre };
+  let visible = 0;
+  /** Recalcula el ancho con la ventana de ahora; dice si ha cambiado. */
+  const ajustar = (): boolean => {
+    const v = Math.min(1, innerWidth / rectSala().ancho);
+    if (v === visible) return false;
+    visible = v;
+    encuadre.ancho = anchoPortada(datos.encuadre.ancho, datos.anchoVertical, v);
+    return true;
+  };
   return {
     preparar: () => {
       mundo.prepararZona(aspecto, imagenes, catalogo, tam);
-      const v = mundo.montar(sala, [], datos.semilla, datos.encuadre);
+      visible = 0;
+      ajustar();
+      const v = mundo.montar(sala, [], datos.semilla, encuadre);
       vista = v;
       const { maga, limo, murcielago } = sprites;
       actores = [[mundo.crearActor(v, maga), datos.maga, 'idle', 'left', 0.4]];
@@ -37,6 +52,8 @@ export function crearPortada(
     },
     dibujar: (tiempo) => {
       if (!vista) return;
+      // Al girar la ventana, la cámara se recoloca con el encuadre nuevo.
+      if (ajustar()) mundo.refrescarLuces();
       for (const [a, [x = 0, y = 0], anim, dir, fase] of actores) {
         mundo.colocarActor(a, x, y, anim, dir, tiempo + fase);
       }

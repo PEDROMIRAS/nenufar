@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
+  anchoPortada,
   colocarSala,
   cubrirSala,
   desplazamientoX,
@@ -111,5 +112,18 @@ describe('cubrirSala', () => {
     expect(c.escala).toBeCloseTo(1280 / 672);
     expect(c.x).toBeCloseTo(0);
     expect(c.y).toBeLessThan(0);
+  });
+});
+
+describe('anchoPortada', () => {
+  test('con la sala entera a la vista, el encuadre de siempre', () => {
+    expect(anchoPortada(15.4, 11, 1)).toBe(15.4);
+  });
+  test('recortada en vertical, ensancha hasta ver el mínimo de casillas', () => {
+    // 390×844: se ve un 29 % de la sala; con 15,4 casillas serían 4,4.
+    expect(anchoPortada(15.4, 11, 0.29) * 0.29).toBeCloseTo(11);
+  });
+  test('si ya se ve el mínimo, no cambia', () => {
+    expect(anchoPortada(15.4, 11, 0.9)).toBe(15.4);
   });
 });

@@ -21,6 +21,7 @@
     "plantilla": "bosque_descanso_01",
     "semilla": 3,
     "encuadre": { "x": 10.7, "z": 6.4, "ancho": 15.4 },
+    "anchoVertical": 12,
     "ronin": [262, 246],
     "maga": [410, 244],
     "murcielago": [496, 182],

@@ -112,3 +112,12 @@ export function interfazAlta(
   const escala = Math.min(anchoCss / d.interfazAncho, d.escalaMax);
   return { escala, ancho: anchoCss / escala, alto: altoCss / escala };
 }
+
+/**
+ * Ancho en casillas del encuadre de la portada para que, de la sala recortada por los lados (`visible`: fracción de
+ * su ancho que cabe en la ventana, 1 si se ve entera), se vean al menos `minimo` casillas. En una ventana vertical
+ * la sala cubre el alto y se ven unas 4: la fuente sola, sin las ranas.
+ */
+export function anchoPortada(base: number, minimo: number, visible: number): number {
+  return visible >= 1 ? base : Math.max(base, minimo / visible);
+}
