@@ -344,6 +344,7 @@ export class EscenaMapa implements Escena {
     this.fuenteUsada = r.fuenteUsada;
     const abierto = this.o.catalogo.get('cofre_abierto');
     const apagado = this.o.catalogo.get('altar_apagado');
+    const puestoApagado = this.o.catalogo.get('mercader_apagado');
     for (const i of r.hechas) {
       const s = salas[i];
       if (!s) continue;
@@ -356,8 +357,8 @@ export class EscenaMapa implements Escena {
         this.abrirPortal(this.montar(s));
       } else if (s.tipo === 'evento' && apagado) {
         for (const o of this.montar(s).sala.objetos)
-          if (o.inf.name === 'altar' || o.inf.name === 'desafio' || o.inf.name === 'mercader')
-            o.inf = apagado;
+          if (o.inf.name === 'altar' || o.inf.name === 'desafio') o.inf = apagado;
+          else if (o.inf.name === 'mercader') o.inf = puestoApagado ?? apagado;
       }
     }
   }

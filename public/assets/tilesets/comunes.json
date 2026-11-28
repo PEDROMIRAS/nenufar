@@ -161,6 +161,17 @@
         28,
         31
       ]
+    },    {
+      "name": "mercader_apagado",
+      "index": 18,
+      "layer": "objeto",
+      "solid": true,
+      "caja": [
+        4,
+        19,
+        28,
+        31
+      ]
     },
     {
       "name": "hoguera_apagada",

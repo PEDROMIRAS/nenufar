@@ -58,6 +58,9 @@ import {
 } from './texturas';
 import { transparentar, uniformesTransparencia } from './transparencia';
 
+/** Objetos que dan luz encendidos y apagados no: cuentan como luz propia de su sala aunque estén apagados. */
+const APAGADOS = new Set(['altar_apagado', 'mercader_apagado', 'hoguera_apagada']);
+
 // Calidad elegida en la pausa (como el sonido): el mundo la aplica al dibujar el siguiente fotograma.
 let calidadAlta = !cargarAjustes().calidadBaja;
 
@@ -555,8 +558,7 @@ export class Mundo {
     // contarlo, al volver a ella salía una luz de ambiente que no estaba la primera vez.
     let propias = v.luces.length;
     // Lo mismo con la hoguera del punto de control antes de encenderla.
-    for (const o of v.sala.objetos)
-      if (o.inf.name === 'altar_apagado' || o.inf.name === 'hoguera_apagada') propias++;
+    for (const o of v.sala.objetos) if (APAGADOS.has(o.inf.name)) propias++;
     const cuantos = cuantasDeAmbiente(propias, amb, v.azar);
     if (cuantos === 0) return;
     for (const [x, y] of lugaresDeLuz(v.sala, salidas, cuantos, amb.distancia, v.azar)) {

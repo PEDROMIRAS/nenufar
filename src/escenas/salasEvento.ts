@@ -143,7 +143,7 @@ export class SalasEvento {
   private comerciar(puesto: ObjetoSala): void {
     const sala = this.m.actual();
     this.m.o.usarMercader((usado, aviso) => {
-      if (usado && this.m.actual() === sala) this.apagarEvento(puesto);
+      if (usado && this.m.actual() === sala) this.apagarEvento(puesto, 'mercader_apagado');
       if (aviso) this.m.avisar(aviso);
     });
   }
@@ -160,10 +160,10 @@ export class SalasEvento {
     });
   }
 
-  /** El altar o el círculo se apaga y la sala queda hecha: no se repite. */
-  private apagarEvento(objeto: ObjetoSala): void {
+  /** El altar, el círculo o el puesto se apaga (`nombre`: el objeto apagado) y la sala queda hecha: no se repite. */
+  private apagarEvento(objeto: ObjetoSala, nombre = 'altar_apagado'): void {
     const { catalogo, mundo } = this.m.o;
-    const apagado = catalogo.get('altar_apagado');
+    const apagado = catalogo.get(nombre) ?? catalogo.get('altar_apagado');
     if (apagado) objeto.inf = apagado;
     const vista = this.m.montada().vista;
     if (vista) mundo.rehacerObjeto(vista.sala, objeto);
