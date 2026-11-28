@@ -76,7 +76,17 @@ function enLaSala(
   const junto = (): void => poner((casilla.x + 0.5) * T, (casilla.y + 1) * T + 2);
   const lejos = (): void => poner(2.5 * T, 3 * T);
   const hecha = (): boolean => escena.estado().hechas.includes(sala);
-  return { escena, junto, lejos, hecha };
+  /** Los nombres de los objetos de la sala que se ve (para saber si el evento está encendido o apagado). */
+  const objetos = (): string[] =>
+    (escena as unknown as { montada: SalaMontadaVista }).montada.sala.objetos.map(
+      (x) => x.inf.name,
+    );
+  return { escena, junto, lejos, hecha, objetos };
+}
+
+/** Lo que el test mira de la sala montada del mapa (privada en EscenaMapa). */
+interface SalaMontadaVista {
+  sala: { objetos: { inf: { name: string } }[] };
 }
 
 describe('salas de evento', () => {
@@ -172,10 +182,38 @@ describe('salas de evento', () => {
         },
       },
     );
+    expect(s.objetos()).toContain('mercader');
     s.junto();
     pasar(s.escena, 0.5);
     expect(abierto).toBe(1);
     expect(s.hecha()).toBe(true);
+    // El puesto apagado es el suyo (farol apagado), no el altar apagado.
+    expect(s.objetos()).toContain('mercader_apagado');
+    expect(s.objetos()).not.toContain('mercader');
+  });
+
+  test('mercader: al recuperar una partida con el trueque hecho, el puesto sale apagado', () => {
+    const { zona, sala } = zonaCon((x) => x.evento === 'mercader', {
+      probabilidadDesafio: 0,
+      probabilidadMercader: 1,
+    });
+    const escena = new EscenaMapa(
+      opcionesMapa(zona, {
+        recuperado: {
+          sala,
+          lado: null,
+          visitadas: [sala],
+          hechas: [sala],
+          vencidos: {},
+          fuenteUsada: false,
+        },
+      }),
+    );
+    const nombres = (escena as unknown as { montada: SalaMontadaVista }).montada.sala.objetos.map(
+      (x) => x.inf.name,
+    );
+    expect(nombres).toContain('mercader_apagado');
+    expect(nombres).not.toContain('mercader');
   });
 
   test('ermitaño: al acercarse ofrece; llevarse algo deja la sala hecha y ya no vuelve a ofrecer', () => {
