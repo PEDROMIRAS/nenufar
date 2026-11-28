@@ -337,26 +337,29 @@ export class Mundo {
 
   /** Suelta geometrías, materiales y texturas de unas salas que ya no se ven. */
   private soltarVistas(vistas: readonly VistaSala[]): void {
-    for (const v of vistas) {
-      v.grupo.traverse((o) => {
-        // Los sprites (el halo del fuego fatuo) comparten la geometría de three: solo su material y su textura.
-        if (o instanceof THREE.Sprite) {
-          o.material.map?.dispose();
-          o.material.dispose();
-          return;
-        }
-        if (!(o instanceof THREE.Mesh || o instanceof THREE.Points)) return;
-        o.geometry.dispose();
-        for (const m of [o.material as THREE.Material | THREE.Material[]].flat()) {
-          const map = (m as THREE.MeshLambertMaterial).map;
-          // Las texturas del «¡!» y el «?» son de todas las zonas: no se sueltan.
-          if (map && map !== this.texturasSigno.alerta && map !== this.texturasSigno.perdido)
-            map.dispose();
-          if (m instanceof THREE.MeshLambertMaterial) quitarRelieve(m);
-          m.dispose();
-        }
-      });
-    }
+    for (const v of vistas) this.soltar(v.grupo);
+  }
+
+  /** Suelta de la GPU las geometrías, materiales y texturas de `raiz` y lo que cuelga de ella. */
+  private soltar(raiz: THREE.Object3D): void {
+    raiz.traverse((o) => {
+      // Los sprites (el halo del fuego fatuo) comparten la geometría de three: solo su material y su textura.
+      if (o instanceof THREE.Sprite) {
+        o.material.map?.dispose();
+        o.material.dispose();
+        return;
+      }
+      if (!(o instanceof THREE.Mesh || o instanceof THREE.Points)) return;
+      o.geometry.dispose();
+      for (const m of [o.material as THREE.Material | THREE.Material[]].flat()) {
+        const map = (m as THREE.MeshLambertMaterial).map;
+        // Las texturas del «¡!» y el «?» son de todas las zonas: no se sueltan.
+        if (map && map !== this.texturasSigno.alerta && map !== this.texturasSigno.perdido)
+          map.dispose();
+        if (m instanceof THREE.MeshLambertMaterial) quitarRelieve(m);
+        m.dispose();
+      }
+    });
   }
 
   /**
@@ -594,7 +597,18 @@ export class Mundo {
   /** Rehace lo que se ve de un objeto (el cofre al abrirse) o lo añade (el portal al vencer al jefe). */
   rehacerObjeto(v: VistaSala, o: ObjetoSala): void {
     const viejo = v.objetos.get(o);
-    if (viejo) v.grupo.remove(viejo);
+    if (viejo) {
+      v.grupo.remove(viejo);
+      // Solo se rehacen modelos de crearElemento, que no comparten nada con el resto de la sala: se sueltan
+      // (antes se quedaban en la GPU hasta cerrar la página, uno por cofre abierto o evento usado).
+      viejo.traverse((m) => {
+        if (m instanceof THREE.Points) {
+          const i = this.puntos.indexOf(m.material as THREE.PointsMaterial);
+          if (i >= 0) this.puntos.splice(i, 1);
+        }
+      });
+      this.soltar(viejo);
+    }
     v.piezas.delete(o);
     v.animados.delete(o);
     this.ponerObjeto(v, o);
