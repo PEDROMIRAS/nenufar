@@ -43,6 +43,7 @@ export function crearPortada(
       visible = 0;
       ajustar();
       const v = mundo.montar(sala, [], datos.semilla, encuadre);
+      v.escalaPuntos = datos.encuadre.ancho / encuadre.ancho;
       vista = v;
       const { maga, limo, murcielago } = sprites;
       actores = [[mundo.crearActor(v, maga), datos.maga, 'idle', 'left', 0.4]];
@@ -53,7 +54,10 @@ export function crearPortada(
     dibujar: (tiempo) => {
       if (!vista) return;
       // Al girar la ventana, la cámara se recoloca con el encuadre nuevo.
-      if (ajustar()) mundo.refrescarLuces();
+      if (ajustar()) {
+        vista.escalaPuntos = datos.encuadre.ancho / encuadre.ancho;
+        mundo.refrescarLuces();
+      }
       for (const [a, [x = 0, y = 0], anim, dir, fase] of actores) {
         mundo.colocarActor(a, x, y, anim, dir, tiempo + fase);
       }

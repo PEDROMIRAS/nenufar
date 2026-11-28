@@ -113,6 +113,11 @@ export interface VistaSala {
   actores: Actor[];
   /** Un objeto que tampoco sale en el fondo del combate (el cofre trampa mientras se lucha contra él). */
   sinFondo: THREE.Object3D | null;
+  /**
+   * Por cuánto se multiplica el tamaño de las chispas (1 salvo en la portada vertical, que ensancha el encuadre: las
+   * chispas, que miden en píxeles de pantalla, salían casi tres veces más grandes que la sala).
+   */
+  escalaPuntos: number;
   /** Punto al que mira la cámara y casillas de ancho que caben, en casillas (la sala entera, salvo en la portada). */
   encuadre: { x: number; z: number; ancho: number };
 }
@@ -263,7 +268,7 @@ export class Mundo {
     const densidad = this.renderer.domElement.width / innerWidth;
     uniformesTransparencia.uRadioPx.value =
       (this.a.transparencia.radio * ancho * densidad) / (SALA_ANCHO / 32);
-    const tam = this.tamPunto();
+    const tam = this.tamPunto() * (this.vista?.escalaPuntos ?? 1);
     for (let i = 0; i < this.puntos.length; i++) this.puntos[i]!.size = tam;
   }
 
@@ -427,6 +432,7 @@ export class Mundo {
       encuadre,
       actores: [],
       sinFondo: null,
+      escalaPuntos: 1,
     };
 
     const borde = crearBorde(sala, aspecto.borde, imagenes, catalogo, tam, z.bosque, azar);
