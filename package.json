@@ -11,7 +11,8 @@
     "lint": "eslint . && prettier --check .",
     "equilibrio": "EQUILIBRIO=medir vitest run tests/herramientas --silent=false",
     "equilibrio:buscar": "EQUILIBRIO=buscar vitest run tests/herramientas --silent=false",
-    "equilibrio:reto": "EQUILIBRIO=reto vitest run tests/herramientas --silent=false"
+    "equilibrio:reto": "EQUILIBRIO=reto vitest run tests/herramientas --silent=false",
+    "equilibrio:presagios": "EQUILIBRIO=presagios vitest run tests/herramientas --silent=false"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
