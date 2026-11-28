@@ -51,8 +51,6 @@ const ORO = ['#8c6226', '#cea23e', '#f6d678'];
 const PIEDRA = ['#3a3e4c', '#5a5f70', '#80869a', '#aab0c0'];
 const MORADO = ['#2e124c', '#6028a0', '#a460ec', '#e6ccff'];
 const ROJO = ['#460e0e', '#961e1e', '#e2483c', '#ffb096'];
-/** El puesto del mercader: el altar en dorado. */
-const DORADO = ['#3e2a08', '#8a6214', '#e0a836', '#ffe6a0'];
 
 /** Tablones de madera con vetas, juntas oscuras y clavos. */
 function texturaMadera(azar: Azar): THREE.CanvasTexture {
@@ -529,7 +527,210 @@ function altar(encendido: boolean, azar: Azar, paleta: readonly string[] = MORAD
   };
 }
 
-/** El objeto común `nombre` (cofre, hoguera, portal, altar o círculo del desafío) hecho en 3D, o null si no es uno de ellos. */
+/** Lona a rayas granate y crema, descolorida, con el borde de abajo raído (transparente) y algún remiendo. */
+function texturaLona(): THREE.CanvasTexture {
+  const GRANATE = ['#6a1c14', '#a8382a', '#c44c38'];
+  const CREMA = ['#a89470', '#e0cc9c', '#f0e0b4'];
+  return dibujar(32, 24, (ctx) => {
+    // Cuatro rayas de 8: color liso, con una columna clara a la izquierda y una oscura a la derecha (el pliegue).
+    for (let r = 0; r < 4; r++) {
+      const pal = r % 2 ? GRANATE : CREMA;
+      ctx.fillStyle = pal[1]!;
+      ctx.fillRect(r * 8, 0, 8, 24);
+      ctx.fillStyle = pal[2]!;
+      ctx.fillRect(r * 8, 0, 1, 24);
+      ctx.fillStyle = pal[0]!;
+      ctx.fillRect(r * 8 + 7, 0, 1, 24);
+    }
+    // Remiendo y manchas de lluvia.
+    ctx.fillStyle = CREMA[0]!;
+    ctx.fillRect(9, 6, 5, 4);
+    ctx.fillStyle = GRANATE[0]!;
+    ctx.fillRect(9, 6, 5, 1);
+    ctx.fillRect(22, 3, 1, 9);
+    // El borde de abajo, deshilachado.
+    ctx.clearRect(0, 22, 32, 2);
+    for (let x = 0; x < 32; x += 2) ctx.clearRect(x, 19 + ((x * 7) % 3), 1, 3);
+    ctx.clearRect(14, 16, 3, 6);
+  });
+}
+
+/** Arpillera de los sacos: trama a cuadros con una costura. */
+function texturaSaco(): THREE.CanvasTexture {
+  const ARPILLERA = ['#5e4a30', '#86704c', '#a68a5c', '#c0a676'];
+  return dibujar(16, 16, (ctx) => {
+    ctx.fillStyle = ARPILLERA[2]!;
+    ctx.fillRect(0, 0, 16, 16);
+    for (let y = 0; y < 16; y++)
+      for (let x = (y % 2) * 1; x < 16; x += 2) {
+        ctx.fillStyle = (x + y) % 4 ? ARPILLERA[1]! : ARPILLERA[3]!;
+        ctx.fillRect(x, y, 1, 1);
+      }
+    ctx.fillStyle = ARPILLERA[0]!;
+    ctx.fillRect(0, 7, 16, 1);
+  });
+}
+
+/** La tablilla del puesto: madera clara con renglones de letra a tiza. */
+function texturaTablilla(): THREE.CanvasTexture {
+  return dibujar(16, 8, (ctx) => {
+    ctx.fillStyle = MADERA[3]!;
+    ctx.fillRect(0, 0, 16, 8);
+    ctx.fillStyle = MADERA[1]!;
+    ctx.fillRect(0, 0, 16, 1);
+    ctx.fillRect(0, 7, 16, 1);
+    ctx.fillStyle = '#ece4d0';
+    for (const [x, y, w] of [
+      [2, 2, 5],
+      [8, 2, 6],
+      [2, 4, 9],
+      [3, 6, 7],
+    ] as const)
+      ctx.fillRect(x, y, w, 1);
+  });
+}
+
+/**
+ * El puesto del mercader: mesa de tablones bajo un toldo raído, cajas, sacos, la mercancía, una tablilla y un farol
+ * colgado del poste delantero. Tras el trueque (`encendido` falso) el farol está apagado y sin luz; la luz del
+ * puesto es la `mercader` de `hd2d.json`, que solo tiene el encendido.
+ */
+function puesto(encendido: boolean, azar: Azar): Elemento {
+  const grupo = new THREE.Group();
+  // Algo más grande que una casilla, como los árboles: a tamaño de casilla se perdía la mercancía.
+  grupo.scale.setScalar(1.25);
+  const caja = new THREE.BoxGeometry(1, 1, 1);
+  const tablones = new THREE.MeshLambertMaterial({ map: texturaMadera(azar) });
+  const poste = new THREE.MeshLambertMaterial({ color: 0x3a2618 });
+  const hierro = new THREE.MeshLambertMaterial({ color: METAL[1] });
+
+  // Mesa: tablero, travesaño y cuatro patas.
+  malla(grupo, caja, tablones, 0, 0.36, -0.02).scale.set(0.86, 0.05, 0.42);
+  malla(grupo, caja, tablones, 0, 0.1, -0.02).scale.set(0.76, 0.04, 0.04);
+  for (const [x, z] of [
+    [-0.39, -0.19],
+    [0.39, -0.19],
+    [-0.39, 0.15],
+    [0.39, 0.15],
+  ] as const)
+    malla(grupo, caja, poste, x, 0.17, z).scale.set(0.05, 0.34, 0.05);
+
+  // Toldo: dos postes detrás con un travesaño, y la lona saliendo de ellos hacia delante solo hasta media mesa (con la
+  // cámara del juego, casi cenital, un toldo entero tapaba la mercancía). Un poste corto delante sostiene el farol.
+  for (const x of [-0.46, 0.46])
+    malla(grupo, caja, poste, x, 0.5, -0.3).scale.set(0.045, 1.0, 0.045);
+  malla(grupo, caja, poste, 0, 0.98, -0.3).scale.set(0.98, 0.04, 0.04);
+  malla(grupo, caja, poste, 0.46, 0.39, 0.3).scale.set(0.045, 0.78, 0.045);
+  const lona = new THREE.MeshLambertMaterial({
+    map: texturaLona(),
+    side: THREE.DoubleSide,
+    transparent: true,
+    alphaTest: 0.5,
+  });
+  const toldo = malla(grupo, new THREE.PlaneGeometry(1.04, 0.42), lona, 0, 0.93, -0.12);
+  toldo.rotation.order = 'YXZ';
+  toldo.rotation.x = -Math.PI / 2 + 0.45;
+  toldo.rotation.y = 0.03;
+  // Faldón raído que cuelga del borde delantero.
+  malla(grupo, new THREE.PlaneGeometry(1.04, 0.14), lona, 0, 0.78, 0.07);
+
+  // Cajas a un lado, sacos al otro (dentro de la casilla, para no pisar lo de al lado).
+  malla(grupo, caja, tablones, -0.38, 0.11, 0.3).scale.set(0.22, 0.22, 0.22);
+  const encima = malla(grupo, caja, tablones, -0.36, 0.3, 0.29);
+  encima.scale.set(0.16, 0.16, 0.16);
+  encima.rotation.y = 0.35;
+  const arpillera = new THREE.MeshLambertMaterial({ map: texturaSaco() });
+  const bola = new THREE.IcosahedronGeometry(1, 1);
+  const saco = malla(grupo, bola, arpillera, 0.36, 0.1, 0.3);
+  saco.scale.set(0.12, 0.11, 0.11);
+  const saco2 = malla(grupo, bola, arpillera, 0.44, 0.08, 0.12);
+  saco2.scale.set(0.09, 0.08, 0.09);
+  malla(grupo, new THREE.CylinderGeometry(0.03, 0.05, 0.05, 6), arpillera, 0.36, 0.22, 0.3);
+
+  // Mercancía: un frasco azul (éter), uno rojo (poción), una espada y una moneda.
+  const vidrio = (color: string) =>
+    new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.25 });
+  const frasco = new THREE.CylinderGeometry(0.035, 0.045, 0.1, 8);
+  malla(grupo, frasco, vidrio('#4a7ad0'), -0.25, 0.43, -0.08);
+  malla(grupo, frasco, vidrio('#c03a3a'), -0.13, 0.43, -0.04);
+  const hoja = malla(
+    grupo,
+    caja,
+    new THREE.MeshLambertMaterial({ color: METAL[3] }),
+    0.18,
+    0.395,
+    0.0,
+  );
+  hoja.scale.set(0.3, 0.012, 0.035);
+  hoja.rotation.y = 0.35;
+  const empunadura = malla(
+    grupo,
+    caja,
+    new THREE.MeshLambertMaterial({ color: ORO[0] }),
+    0.02,
+    0.4,
+    0.06,
+  );
+  empunadura.scale.set(0.05, 0.02, 0.08);
+  empunadura.rotation.y = 0.35;
+  malla(
+    grupo,
+    new THREE.CylinderGeometry(0.03, 0.03, 0.012, 10),
+    new THREE.MeshLambertMaterial({ color: ORO[2] }),
+    0.3,
+    0.392,
+    -0.12,
+  );
+
+  // La tablilla, apoyada en la pata delantera izquierda.
+  const tablilla = malla(
+    grupo,
+    new THREE.PlaneGeometry(0.24, 0.12),
+    new THREE.MeshLambertMaterial({ map: texturaTablilla() }),
+    -0.16,
+    0.2,
+    0.2,
+  );
+  tablilla.rotation.x = -0.25;
+
+  // Farol colgado del poste delantero derecho: tapa, base, cristal y la llama dentro.
+  const farol = new THREE.Group();
+  farol.position.set(0.46, 0.64, 0.38);
+  farol.scale.setScalar(1.4);
+  grupo.add(farol);
+  malla(farol, caja, hierro, 0, 0.11, 0).scale.set(0.1, 0.02, 0.1);
+  malla(farol, caja, hierro, 0, -0.05, 0).scale.set(0.1, 0.02, 0.1);
+  malla(farol, new THREE.ConeGeometry(0.06, 0.05, 4), hierro, 0, 0.14, 0).rotation.y = Math.PI / 4;
+  const cristal = new THREE.MeshLambertMaterial({
+    color: encendido ? '#fff0c0' : '#2c2a26',
+    emissive: encendido ? '#ffb040' : '#000000',
+    emissiveIntensity: encendido ? 1 : 0,
+    transparent: true,
+    opacity: encendido ? 0.95 : 0.8,
+  });
+  malla(farol, caja, cristal, 0, 0.03, 0, false).scale.set(0.08, 0.13, 0.08);
+  if (!encendido) return { grupo };
+  const llama = malla(
+    farol,
+    new THREE.ConeGeometry(0.02, 0.06, 5),
+    new THREE.MeshBasicMaterial({ color: ORO[2] }),
+    0,
+    0.03,
+    0,
+    false,
+  );
+  return {
+    grupo,
+    actualizar: (t) => {
+      const v = Math.sin(t * 9) * 0.5 + Math.sin(t * 23) * 0.3;
+      llama.scale.set(1, 1 + v * 0.2, 1);
+      cristal.emissiveIntensity = 0.85 + v * 0.12;
+      farol.rotation.z = Math.sin(t * 1.3) * 0.04;
+    },
+  };
+}
+
+/** El objeto común `nombre` (cofre, hoguera, portal, altar, círculo del desafío o puesto del mercader) hecho en 3D, o null si no es uno de ellos. */
 export function crearElemento(nombre: string, azar: Azar, tamPunto: number): Elemento | null {
   switch (nombre) {
     case 'cofre_cerrado':
@@ -547,7 +748,9 @@ export function crearElemento(nombre: string, azar: Azar, tamPunto: number): Ele
     case 'desafio':
       return altar(true, azar, ROJO);
     case 'mercader':
-      return altar(true, azar, DORADO);
+      return puesto(true, azar);
+    case 'mercader_apagado':
+      return puesto(false, azar);
     case 'altar_apagado':
       return altar(false, azar);
     default:
