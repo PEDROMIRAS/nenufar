@@ -94,6 +94,8 @@ export function crearInicio(a: Arranque): Inicio {
       brasas: brasasDe(dificultad),
       vueltas: 0,
       hoguera: null,
+      indiceZona: 0,
+      enFinal: false,
     };
     vestir(partida); // con el arma y la armadura que lleve
     sesion.enCurso = true;

@@ -99,6 +99,9 @@ export interface Partida {
   brasas: number;
   vueltas: number;
   hoguera: CopiaHoguera | null;
+  /** Índice de la zona actual y si se está luchando contra el jefe final (la hoguera no vale en otra zona ni contra él). */
+  indiceZona: number;
+  enFinal: boolean;
 }
 
 /** Lo que existe en el juego, para descartar una partida guardada que nombre algo que ya no está. */

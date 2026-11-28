@@ -40,6 +40,8 @@ function partida(
     hoguera: conHoguera ? hoguera : null,
     combates: 9,
     inventario: inventarioInicial(l, HEROES.ronin, OBJETOS),
+    indiceZona: 0,
+    enFinal: false,
   };
   return { p, mapa };
 }
@@ -73,8 +75,12 @@ describe('caer con la hoguera encendida', () => {
     expect((p.pila as unknown as { escenas: unknown[] }).escenas[0]).toBeInstanceOf(EscenaNegra);
   });
 
-  test('sin brasas o sin hoguera no toca nada', () => {
-    for (const { p, mapa } of [partida(0), partida(2, false)]) {
+  test('sin brasas, sin hoguera, en otra zona o contra el jefe final no toca nada', () => {
+    const otraZona = partida(2);
+    otraZona.p.indiceZona = 1;
+    const final = partida(2);
+    final.p.enFinal = true;
+    for (const { p, mapa } of [partida(0), partida(2, false), otraZona, final]) {
       const guardar = vi.fn();
       const volver = vi.fn();
       expect(intentarVuelta(p, 1, guardar, volver)).toBe(false);

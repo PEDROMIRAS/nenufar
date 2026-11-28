@@ -26,7 +26,8 @@ export const hogueraEn = (hoguera: CopiaHoguera | null | undefined, zona: number
  * La partida con que se sigue al caer: la copia de la hoguera con una brasa menos, una vuelta más y el tiempo que ya
  * se llevaba (no se rebobina). La hoguera sigue encendida. Tampoco se rebobinan los combates (son el contador de los
  * dados: si no, cada vuelta repetiría las mismas tiradas) ni los objetos usados (los logros los cuentan). Null si no
- * hay hoguera o no quedan brasas.
+ * hay hoguera, no quedan brasas, la hoguera es de otra zona (solo vale en la suya) o se cae contra el jefe final.
+ * Sin esas dos reglas Fácil y Normal salían muy por encima de su rango (la maga, 96 % en Fácil, reintentando al Rey).
  */
 export function volverAHoguera(
   estado: {
@@ -35,11 +36,15 @@ export function volverAHoguera(
     hoguera: CopiaHoguera | null;
     combates: number;
     usados: number;
+    /** Índice de la zona en que se cae. */
+    zona: number;
+    /** Si se cae contra el jefe final. */
+    final: boolean;
   },
   segundos: number,
 ): PartidaGuardada | null {
   const { brasas, vueltas, hoguera } = estado;
-  if (!hoguera || brasas <= 0) return null;
+  if (!hoguera || brasas <= 0 || estado.final || !hogueraEn(hoguera, estado.zona)) return null;
   const vuelta: PartidaGuardada = {
     ...structuredClone(hoguera),
     segundos,
