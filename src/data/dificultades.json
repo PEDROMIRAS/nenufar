@@ -1,7 +1,7 @@
 {
   "facil": {
     "nombre": "Fácil",
-    "descripcion": "Para disfrutar de la historia: te recuperas mucho más al ganar cada combate, y tres brasas para volver a la hoguera.",
+    "descripcion": "Para disfrutar de la historia: te recuperas mucho más al ganar cada combate, y tres brasas para volver a la hoguera de la zona (contra el jefe final no valen).",
     "brasas": 3,
     "ataque": 1.08,
     "vida": 1.07,
@@ -10,7 +10,7 @@
   },
   "normal": {
     "nombre": "Normal",
-    "descripcion": "El reto pensado para una primera partida: hay que usar bien Defender, las habilidades y los objetos. Una brasa para volver a la hoguera.",
+    "descripcion": "El reto pensado para una primera partida: hay que usar bien Defender, las habilidades y los objetos. Una brasa para volver a la hoguera de la zona (contra el jefe final no vale).",
     "brasas": 1,
     "ataque": 1.08,
     "vida": 1.07,

@@ -163,6 +163,14 @@ function jugarDesafio(
   return true;
 }
 
+/** Reglas de la hoguera, para medir variantes; `conHoguera: true` usa las del juego (las dos). */
+export interface ReglasHoguera {
+  /** Caer contra el jefe final es el final, aunque queden brasas. */
+  finalSinVuelta?: boolean;
+  /** Al entrar en otra zona, la hoguera de la anterior ya no vale. */
+  soloSuZona?: boolean;
+}
+
 export function simular(
   nombre: string,
   partidas = 300,
@@ -193,11 +201,17 @@ export function simular(
   fraccionMercader = 0,
   /**
    * Juega la hoguera como el juego: al pasar por la sala de descanso guarda una copia y, al caer, vuelve a ella
-   * gastando una de las `brasas` de la dificultad (la copia vale también desde zonas posteriores). Sin esto, caer
+   * gastando una de las `brasas` de la dificultad (solo en su zona y nunca contra el jefe final, como el juego). Sin esto, caer
    * es el final, como siempre en los tests de equilibrado.
    */
-  conHoguera = false,
+  conHoguera: boolean | ReglasHoguera = false,
 ) {
+  const hoguera: ReglasHoguera | null =
+    conHoguera === true
+      ? { finalSinVuelta: true, soloSuZona: true }
+      : conHoguera === false
+        ? null
+        : conHoguera;
   const mundo: Mundo = {
     bestiario: bestiarioCon(MONSTRUOS, dificultad),
     reglas: reglasCon(REGLAS, dificultad),
@@ -235,7 +249,8 @@ export function simular(
       if (inv.armadura !== antes[1]) sobrar(antes[1] ?? null);
     };
     // La hoguera: la copia de la partida al pasar por la sala de descanso y por dónde seguir al volver a ella.
-    let brasas = conHoguera ? brasasDe(dificultad) : 0;
+    let brasas = hoguera ? brasasDe(dificultad) : 0;
+    let enFinal = false;
     let copia: {
       zona: number;
       sala: number;
@@ -252,6 +267,8 @@ export function simular(
       for (let i = desdeZona; i < claves.length; i++) {
         const clave = claves[i]!;
         const z = zonas.zonas[clave];
+        // Variante: la hoguera solo vale en su zona (al entrar en otra, ya no hay a dónde volver).
+        if (hoguera?.soloSuZona && copia && copia.zona !== i) copia = null;
         // Como en el juego: al entrar en cada zona elige sus 3 habilidades.
         elegirEquipadas(h, heroe.planHabilidades.zona);
         // Sin salas violetas (son opcionales), pero con el tesoro trampa, que no se distingue de uno normal.
@@ -287,7 +304,7 @@ export function simular(
         const modoFuente = presagio?.fuente ?? 'todo';
         let fuente = zona.salas.some((x) => x.tipo === 'descanso');
         // Al volver a la hoguera de esta zona, la fuente como estaba al encenderla.
-        const primera = i === desdeZona ? desdeSala : 0;
+        const primera: number = i === desdeZona ? desdeSala : 0;
         if (i === desdeZona && fuenteVuelta !== null) fuente = fuenteVuelta;
         const abrir = (): void => {
           const hallazgo = abrirCofre(cofre, azar, heroe, OBJETOS, inv);
@@ -298,7 +315,7 @@ export function simular(
           if (inv.arma === antes[0] && inv.armadura === antes[1]) sobrar(hallazgo.clave);
           else sobrarCambios(antes);
         };
-        for (let j = primera; j < zona.salas.length; j++) {
+        for (let j: number = primera; j < zona.salas.length; j++) {
           const sala = zona.salas[j]!;
           if (sala.tipo === 'descanso' && brasas > 0)
             copia = {
@@ -377,10 +394,13 @@ export function simular(
       if (viva) {
         (niveles.final ??= []).push(h.nivel);
         elegirEquipadas(h, heroe.planHabilidades.jefe);
+        enFinal = true;
         viva = pelear(h, inv, [zonas.jefeFinal], azar, mundo);
         contar(jefes, 'final', viva);
       }
-      if (viva || !copia || brasas <= 0) break;
+      // Variante: contra el jefe final no hay vuelta.
+      if (viva || !copia || brasas <= 0 || (enFinal && hoguera?.finalSinVuelta)) break;
+      enFinal = false;
       // Cae con brasas: vuelve a la hoguera (los dados siguen, no se rebobinan) y sigue tras la sala de descanso.
       brasas--;
       vueltas++;

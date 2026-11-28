@@ -111,6 +111,8 @@ export async function crearZona(
     violeta = monstruo(clave);
   }
   partida.zona = datos.nombre;
+  partida.indiceZona = indice;
+  partida.enFinal = false;
   // El relieve de los monstruos de la zona, ya: si no, se calculaba al entrar en la sala donde sale cada uno y la
   // imagen se paraba (en un móvil medio, ~235 ms).
   const deLaZona = new Set<string>([
@@ -165,15 +167,17 @@ export async function crearZona(
             guardarPartida(guardado(partida, indice, escena.estado(), { tipo: 'final' }));
             fijarPresagio(partida, null); // el jefe final se lucha sin presagio
             // Antes del Rey, la última ocasión de cambiar las habilidades (también al recuperar con el combate final).
-            elegirHabilidades(partida, () =>
+            elegirHabilidades(partida, () => {
+              // Contra el Rey no hay vuelta a la hoguera.
+              partida.enFinal = true;
               lucharJefe(
                 partida,
                 { ...monstruo(zonas.jefeFinal), nombre: partida.rival },
                 historia.jefeFinal,
                 escena.fondoSala,
                 () => terminarPartida(partida, true),
-              ),
-            );
+              );
+            });
           },
     entrarDesdeNegro,
     recuperado: recuperado ?? (reto ? null : empezarEnEvento(zona)),
@@ -193,7 +197,7 @@ export async function crearZona(
             guardarPartida(guardado(partida, indice, escena.estado()));
             return {
               prende: true,
-              aviso: `Hoguera encendida: si caes, vuelves aquí. ${textoBrasas(partida.brasas)}`,
+              aviso: `Hoguera encendida: si caes en esta zona, vuelves aquí. ${textoBrasas(partida.brasas)}`,
             };
           },
         },
