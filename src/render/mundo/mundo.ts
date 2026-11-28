@@ -111,6 +111,8 @@ export interface VistaSala {
   azar: () => number;
   /** Monstruos de la sala (sprites de pie), que no salen en el fondo del combate. */
   actores: Actor[];
+  /** Un objeto que tampoco sale en el fondo del combate (el cofre trampa mientras se lucha contra él). */
+  sinFondo: THREE.Object3D | null;
   /** Punto al que mira la cámara y casillas de ancho que caben, en casillas (la sala entera, salvo en la portada). */
   encuadre: { x: number; z: number; ancho: number };
 }
@@ -424,6 +426,7 @@ export class Mundo {
       azar,
       encuadre,
       actores: [],
+      sinFondo: null,
     };
 
     const borde = crearBorde(sala, aspecto.borde, imagenes, catalogo, tam, z.bosque, azar);
@@ -594,6 +597,12 @@ export class Mundo {
     l.z = y / TAM;
   }
 
+  /** Que el objeto `o` no salga en el fondo del combate (null: que salga todo). En el mapa se sigue viendo. */
+  sacarDelFondo(v: VistaSala, o: ObjetoSala | null): void {
+    if (v.sinFondo) v.sinFondo.visible = true;
+    v.sinFondo = o ? (v.objetos.get(o) ?? null) : null;
+  }
+
   /** Rehace lo que se ve de un objeto (el cofre al abrirse) o lo añade (el portal al vencer al jefe). */
   rehacerObjeto(v: VistaSala, o: ObjetoSala): void {
     const viejo = v.objetos.get(o);
@@ -755,6 +764,7 @@ export class Mundo {
     tiempo: number,
   ): void {
     this.aplicarCalidad();
+    if (v.sinFondo) v.sinFondo.visible = true;
     this.encuadrar();
     if (v !== this.vista) this.mostrar(v);
     if (this.heroe?.sprite !== sprite) this.cambiarHeroina(sprite);
@@ -806,6 +816,7 @@ export class Mundo {
     if (v !== this.vista) this.mostrar(v);
     if (this.heroe) this.heroe.malla.visible = false;
     for (const a of v.actores) a.malla.visible = false;
+    if (v.sinFondo) v.sinFondo.visible = false;
     this.polvo.animar(tiempo, false);
     this.animar(v, tiempo);
     // Píxeles lógicos de la capa 2D a unidades del mundo, en el sentido en que la sala acompaña a los sprites: por
