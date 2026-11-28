@@ -3,6 +3,7 @@
 //   npm run equilibrio:buscar          → busca parámetros (EVALS=40, N=300, MARGEN=2, SEMILLA=7) alrededor de los de ahora
 //   npm run equilibrio:reto            → mide el reto del día (FECHAS=120 días, INTENTOS=50)
 //   npm run equilibrio:presagios       → cada presagio forzado frente a sin presagio (N=2400; el test usa 300)
+//   npm run equilibrio:hoguera         → victoria con las brasas de cada dificultad frente a sin hoguera (N=2400)
 // La búsqueda no toca los JSON: imprime los valores que hay que copiar. Con N=300 da las mismas cifras que los tests.
 import { describe, test } from 'vitest';
 import { semillaDelDia } from '../../src/core/reto';
@@ -122,6 +123,25 @@ describe.runIf(modo === 'presagios')('equilibrio: presagios', () => {
           .map((p) => '  ' + p.split('|')[1])
           .join('\n')}`,
       );
+    },
+  );
+});
+
+describe.runIf(modo === 'hoguera')('equilibrio: hoguera', () => {
+  test(
+    'victoria con las brasas de cada dificultad, frente a sin hoguera',
+    { timeout: LARGO },
+    () => {
+      const n = numero('N', 2400);
+      for (const [dif, d] of Object.entries(DIFICULTADES))
+        for (const nombre of Object.keys(HEROES)) {
+          const sin = simular(nombre, n, d).completas;
+          const r = simular(nombre, n, d, undefined, undefined, 0, 0, 0, 0, true);
+          const desvio = Math.round((r.completas - sin) * 10) / 10;
+          console.log(
+            `${dif} (${d.brasas ?? 0} brasas) · ${nombre}: sin ${sin} · con ${r.completas} (${desvio > 0 ? '+' : ''}${desvio}) · ${Math.round((r.vueltas / n) * 100) / 100} vueltas por partida`,
+          );
+        }
     },
   );
 });
