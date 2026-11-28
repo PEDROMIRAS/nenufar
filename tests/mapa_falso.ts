@@ -98,7 +98,11 @@ export function opcionesMapa(zona: Zona, cambios: Partial<OpcionesMapa> = {}): O
     ofrecerEquipo: (_clave, alFinal) => alFinal(),
     elegirHabilidades: () => {},
     abrirPausa: () => {},
-    mundo: { refrescarLuces: () => {}, rehacerObjeto: () => {} } as unknown as Mundo,
+    mundo: {
+      refrescarLuces: () => {},
+      rehacerObjeto: () => {},
+      sacarDelFondo: () => {},
+    } as unknown as Mundo,
     aspecto: HD2D.zonas.bosque!,
     fuente: HD2D.fuente,
     ...cambios,

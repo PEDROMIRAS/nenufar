@@ -747,9 +747,13 @@ export class EscenaMapa implements Escena {
   private morder(cofre: ObjetoSala): void {
     const sala = this.actual;
     sonar('cofre');
+    // El cofre lucha en primer plano: en la sala del fondo no se ve (si no, salía dos veces).
+    const vista = this.vistaDe(this.montada).sala;
+    this.o.mundo.sacarDelFondo(vista, cofre);
     this.lanzarCombate(
       [this.o.cofreTrampa],
       (resultado) => {
+        this.o.mundo.sacarDelFondo(vista, null);
         this.invulnerable = this.o.invulnerabilidad;
         // Vencido, deja el botín de un cofre normal de la zona.
         if (resultado === 'victoria' && this.actual === sala) this.abrir(cofre, false);
