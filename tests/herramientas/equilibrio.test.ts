@@ -107,7 +107,9 @@ describe.runIf(modo === 'presagios')('equilibrio: presagios', () => {
         for (const nombre of Object.keys(HEROES)) {
           const sin = simular(nombre, n, d).completas;
           const filas = Object.keys(PRESAGIOS.lista).map((clave) => {
-            const con = simular(nombre, n, d, undefined, { forzado: clave }).completas;
+            const con = simular(nombre, n, d, undefined, {
+              presagios: { forzado: clave },
+            }).completas;
             const desvio = Math.round((con - sin) * 10) / 10;
             peores.push(
               `${Math.abs(desvio)}|${clave} · ${dif} · ${nombre}: ${desvio > 0 ? '+' : ''}${desvio}`,
@@ -136,7 +138,7 @@ describe.runIf(modo === 'hoguera')('equilibrio: hoguera', () => {
       for (const [dif, d] of Object.entries(DIFICULTADES))
         for (const nombre of Object.keys(HEROES)) {
           const sin = simular(nombre, n, d).completas;
-          const r = simular(nombre, n, d, undefined, undefined, 0, 0, 0, 0, true);
+          const r = simular(nombre, n, d, undefined, { conHoguera: true });
           const desvio = Math.round((r.completas - sin) * 10) / 10;
           console.log(
             `${dif} (${d.brasas ?? 0} brasas) · ${nombre}: sin ${sin} · con ${r.completas} (${desvio > 0 ? '+' : ''}${desvio}) · ${Math.round((r.vueltas / n) * 100) / 100} vueltas por partida`,

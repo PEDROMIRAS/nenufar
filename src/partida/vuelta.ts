@@ -12,6 +12,7 @@ export interface PartidaVuelta {
   vueltas: number;
   hoguera: CopiaHoguera | null;
   combates: number;
+  vencidos: number;
   inventario: Inventario;
   /** Índice de la zona en que se está y si el combate perdido era el del jefe final. */
   indiceZona: number;
@@ -35,6 +36,7 @@ export function intentarVuelta(
       vueltas: partida.vueltas,
       hoguera: partida.hoguera,
       combates: partida.combates,
+      vencidos: partida.vencidos,
       usados: partida.inventario.usados,
       zona: partida.indiceZona,
       final: partida.enFinal,

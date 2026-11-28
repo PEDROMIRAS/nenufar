@@ -16,17 +16,12 @@ describe('eventos con la probabilidad y el reparto de eventos.json', () => {
     (dif, dificultad) => {
       for (const nombre of Object.keys(HEROES)) {
         const sin = simular(nombre, PARTIDAS, dificultad).completas;
-        const con = simular(
-          nombre,
-          PARTIDAS,
-          dificultad,
-          undefined,
-          undefined,
-          EVENTOS.probabilidad,
-          EVENTOS.desafio.fraccion,
-          EVENTOS.ermitano.fraccion,
-          EVENTOS.mercader.fraccion,
-        ).completas;
+        const con = simular(nombre, PARTIDAS, dificultad, undefined, {
+          probabilidadAltar: EVENTOS.probabilidad,
+          fraccionDesafio: EVENTOS.desafio.fraccion,
+          fraccionErmitano: EVENTOS.ermitano.fraccion,
+          fraccionMercader: EVENTOS.mercader.fraccion,
+        }).completas;
         console.log(`eventos · ${dif} · ${nombre}: sin ${sin}% · con ${con}%`);
         expect(Math.abs(con - sin)).toBeLessThanOrEqual(TOLERANCIA);
       }
