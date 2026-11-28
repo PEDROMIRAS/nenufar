@@ -8,6 +8,7 @@ import {
 import JUGADORA from '../src/data/jugadora.json';
 import { luchadorDeHeroe, type Luchador } from '../src/core/combate';
 import { abrirCofre, inventarioInicial, valorPieza } from '../src/core/equipo';
+import { brasasDe } from '../src/core/hoguera';
 import {
   aplicarAltar,
   aplicarErmitano,
@@ -190,6 +191,12 @@ export function simular(
   fraccionErmitano = 0,
   /** Fracción de los altares que quedan que son un puesto del mercader. */
   fraccionMercader = 0,
+  /**
+   * Juega la hoguera como el juego: al pasar por la sala de descanso guarda una copia y, al caer, vuelve a ella
+   * gastando una de las `brasas` de la dificultad (la copia vale también desde zonas posteriores). Sin esto, caer
+   * es el final, como siempre en los tests de equilibrado.
+   */
+  conHoguera = false,
 ) {
   const mundo: Mundo = {
     bestiario: bestiarioCon(MONSTRUOS, dificultad),
@@ -211,11 +218,13 @@ export function simular(
     if (gana) t[k].ganados++;
   };
   let completas = 0;
+  /** Veces que se ha vuelto a la hoguera en todas las partidas. */
+  let vueltas = 0;
   for (let s = 1; s <= partidas; s++) {
     const azar = crearAzar(s * 97);
-    const h = luchadorDeHeroe(heroe);
-    const inv = inventarioInicial(h, heroe, OBJETOS);
-    let viva = true;
+    let h = luchadorDeHeroe(heroe);
+    let inv = inventarioInicial(h, heroe, OBJETOS);
+    let viva: boolean;
     // Lo que habría en la mochila del juego: lo que se quita al ponerse algo mejor y lo que encuentra sin ponérselo.
     const sobrantes: string[] = [];
     const sobrar = (k: string | null): void => {
@@ -225,122 +234,163 @@ export function simular(
       if (inv.arma !== antes[0]) sobrar(antes[0] ?? null);
       if (inv.armadura !== antes[1]) sobrar(antes[1] ?? null);
     };
-    for (const [i, clave] of claves.entries()) {
-      const z = zonas.zonas[clave];
-      // Como en el juego: al entrar en cada zona elige sus 3 habilidades.
-      elegirEquipadas(h, heroe.planHabilidades.zona);
-      // Sin salas violetas (son opcionales), pero con el tesoro trampa, que no se distingue de uno normal.
-      const zona = generarZona(
-        {
-          ...zonas.generacion,
-          salas: z.salas,
-          probabilidadTrampa: zonas.violetas.probabilidadTrampa,
-          probabilidadEvento: probabilidadAltar,
-          probabilidadDesafio: fraccionDesafio,
-          probabilidadErmitano: fraccionErmitano,
-          probabilidadMercader: fraccionMercader,
-        },
-        s + i * 7919,
-      );
-      const clavePresagio =
-        presagios?.forzado ??
-        (presagios?.probabilidad
-          ? elegirPresagio(
-              { ...PRESAGIOS, probabilidad: presagios.probabilidad },
-              zona.semilla,
-              (p) => presagioUtil(p, z.cofre, OBJETOS.armaduras.length),
-            )
-          : null);
-      const presagio = clavePresagio ? PRESAGIOS.lista[clavePresagio]! : null;
-      const mundoZona: Mundo = presagio
-        ? {
-            bestiario: bestiarioCon(MONSTRUOS, dificultadCon(dificultad, presagio)),
-            reglas: reglasCon(REGLAS, dificultadCon(dificultad, presagio)),
-          }
-        : mundo;
-      const cofre = cofreCon(z.cofre, presagio, OBJETOS.armaduras.length);
-      const modoFuente = presagio?.fuente ?? 'todo';
-      let fuente = zona.salas.some((x) => x.tipo === 'descanso');
-      const abrir = (): void => {
-        const hallazgo = abrirCofre(cofre, azar, heroe, OBJETOS, inv);
-        if (hallazgo?.tipo !== 'equipo') return;
-        const antes = [inv.arma, inv.armadura];
-        quizaEquipar(h, inv, hallazgo.clave);
-        // Lo que no se pone, a lo que sobra (como la mochila del juego).
-        if (inv.arma === antes[0] && inv.armadura === antes[1]) sobrar(hallazgo.clave);
-        else sobrarCambios(antes);
-      };
-      for (const sala of zona.salas) {
-        if (sala.tipo !== 'combate' && !sala.trampa && sala.evento !== 'desafio') {
-          if (sala.tipo === 'tesoro') abrir();
-          if (sala.evento === 'ermitano') tratarConErmitano(h, inv);
-          else if (sala.evento === 'mercader') tratarConMercader(h, inv, sobrantes);
-          else if (sala.tipo === 'evento') usarAltar(h, inv);
-          continue;
-        }
-        // La fuente se guarda para cuando hace falta.
-        if (fuente && h.pv < h.pvMax * 0.5) {
-          fuente = false;
-          restaurarFuente(h, modoFuente);
-        }
-        if (sala.evento === 'desafio') {
-          viva = jugarDesafio(h, inv, z.grupos, azar, mundoZona, abrir);
-          if (!viva) break;
-          continue;
-        }
-        if (sala.trampa) {
-          const antesTrampa = [inv.arma, inv.armadura];
-          viva = pelear(h, inv, [z.cofreTrampa], azar, mundoZona, undefined, sobrar);
-          sobrarCambios(antesTrampa);
-          contar(trampas, clave, viva);
-          if (!viva) break;
-          abrir();
-          continue;
-        }
-        const grupos = zonas.monstruos.gruposPorSala;
-        const n = cuantosGrupos(grupos, presagio?.gruposExtra ?? 0, azar);
-        for (let g = 0; g < n && viva; g++) {
-          const grupo = elegirConPeso(z.grupos, azar)!.monstruos;
-          // El mismo combate empezando con la vida llena, sin tocar la partida.
-          const copia = structuredClone(h);
-          copia.pv = copia.pvMax;
-          copia.pm = copia.pmMax;
-          contar(
-            sueltos,
-            clave,
-            pelear(
-              copia,
-              structuredClone(inv),
-              grupo,
-              crearAzar(s * 131 + g),
-              mundoZona,
-              (recibido[clave] ??= { suma: 0, n: 0 }),
-            ),
-          );
+    // La hoguera: la copia de la partida al pasar por la sala de descanso y por dónde seguir al volver a ella.
+    let brasas = conHoguera ? brasasDe(dificultad) : 0;
+    let copia: {
+      zona: number;
+      sala: number;
+      h: Luchador;
+      inv: Inventario;
+      sobrantes: string[];
+      fuente: boolean;
+    } | null = null;
+    let desdeZona = 0;
+    let desdeSala = 0;
+    let fuenteVuelta: boolean | null = null;
+    for (;;) {
+      viva = true;
+      for (let i = desdeZona; i < claves.length; i++) {
+        const clave = claves[i]!;
+        const z = zonas.zonas[clave];
+        // Como en el juego: al entrar en cada zona elige sus 3 habilidades.
+        elegirEquipadas(h, heroe.planHabilidades.zona);
+        // Sin salas violetas (son opcionales), pero con el tesoro trampa, que no se distingue de uno normal.
+        const zona = generarZona(
+          {
+            ...zonas.generacion,
+            salas: z.salas,
+            probabilidadTrampa: zonas.violetas.probabilidadTrampa,
+            probabilidadEvento: probabilidadAltar,
+            probabilidadDesafio: fraccionDesafio,
+            probabilidadErmitano: fraccionErmitano,
+            probabilidadMercader: fraccionMercader,
+          },
+          s + i * 7919,
+        );
+        const clavePresagio =
+          presagios?.forzado ??
+          (presagios?.probabilidad
+            ? elegirPresagio(
+                { ...PRESAGIOS, probabilidad: presagios.probabilidad },
+                zona.semilla,
+                (p) => presagioUtil(p, z.cofre, OBJETOS.armaduras.length),
+              )
+            : null);
+        const presagio = clavePresagio ? PRESAGIOS.lista[clavePresagio]! : null;
+        const mundoZona: Mundo = presagio
+          ? {
+              bestiario: bestiarioCon(MONSTRUOS, dificultadCon(dificultad, presagio)),
+              reglas: reglasCon(REGLAS, dificultadCon(dificultad, presagio)),
+            }
+          : mundo;
+        const cofre = cofreCon(z.cofre, presagio, OBJETOS.armaduras.length);
+        const modoFuente = presagio?.fuente ?? 'todo';
+        let fuente = zona.salas.some((x) => x.tipo === 'descanso');
+        // Al volver a la hoguera de esta zona, la fuente como estaba al encenderla.
+        const primera = i === desdeZona ? desdeSala : 0;
+        if (i === desdeZona && fuenteVuelta !== null) fuente = fuenteVuelta;
+        const abrir = (): void => {
+          const hallazgo = abrirCofre(cofre, azar, heroe, OBJETOS, inv);
+          if (hallazgo?.tipo !== 'equipo') return;
           const antes = [inv.arma, inv.armadura];
-          viva = pelear(h, inv, grupo, azar, mundoZona, undefined, sobrar);
-          sobrarCambios(antes);
-          contar(reales, clave, viva);
+          quizaEquipar(h, inv, hallazgo.clave);
+          // Lo que no se pone, a lo que sobra (como la mochila del juego).
+          if (inv.arma === antes[0] && inv.armadura === antes[1]) sobrar(hallazgo.clave);
+          else sobrarCambios(antes);
+        };
+        for (let j = primera; j < zona.salas.length; j++) {
+          const sala = zona.salas[j]!;
+          if (sala.tipo === 'descanso' && brasas > 0)
+            copia = {
+              zona: i,
+              sala: j + 1,
+              h: structuredClone(h),
+              inv: structuredClone(inv),
+              sobrantes: [...sobrantes],
+              fuente,
+            };
+          if (sala.tipo !== 'combate' && !sala.trampa && sala.evento !== 'desafio') {
+            if (sala.tipo === 'tesoro') abrir();
+            if (sala.evento === 'ermitano') tratarConErmitano(h, inv);
+            else if (sala.evento === 'mercader') tratarConMercader(h, inv, sobrantes);
+            else if (sala.tipo === 'evento') usarAltar(h, inv);
+            continue;
+          }
+          // La fuente se guarda para cuando hace falta.
+          if (fuente && h.pv < h.pvMax * 0.5) {
+            fuente = false;
+            restaurarFuente(h, modoFuente);
+          }
+          if (sala.evento === 'desafio') {
+            viva = jugarDesafio(h, inv, z.grupos, azar, mundoZona, abrir);
+            if (!viva) break;
+            continue;
+          }
+          if (sala.trampa) {
+            const antesTrampa = [inv.arma, inv.armadura];
+            viva = pelear(h, inv, [z.cofreTrampa], azar, mundoZona, undefined, sobrar);
+            sobrarCambios(antesTrampa);
+            contar(trampas, clave, viva);
+            if (!viva) break;
+            abrir();
+            continue;
+          }
+          const grupos = zonas.monstruos.gruposPorSala;
+          const n = cuantosGrupos(grupos, presagio?.gruposExtra ?? 0, azar);
+          for (let g = 0; g < n && viva; g++) {
+            const grupo = elegirConPeso(z.grupos, azar)!.monstruos;
+            // El mismo combate empezando con la vida llena, sin tocar la partida.
+            const copia = structuredClone(h);
+            copia.pv = copia.pvMax;
+            copia.pm = copia.pmMax;
+            contar(
+              sueltos,
+              clave,
+              pelear(
+                copia,
+                structuredClone(inv),
+                grupo,
+                crearAzar(s * 131 + g),
+                mundoZona,
+                (recibido[clave] ??= { suma: 0, n: 0 }),
+              ),
+            );
+            const antes = [inv.arma, inv.armadura];
+            viva = pelear(h, inv, grupo, azar, mundoZona, undefined, sobrar);
+            sobrarCambios(antes);
+            contar(reales, clave, viva);
+          }
+          if (!viva) break;
         }
         if (!viva) break;
+        alExplorar?.(clave, h, inv, mundoZona, s);
+        if (fuente) restaurarFuente(h, modoFuente);
+        // Junto a la fuente (siempre hay sala de descanso) cambia a las del jefe.
+        elegirEquipadas(h, heroe.planHabilidades.jefe);
+        (niveles[clave] ??= []).push(h.nivel);
+        const antesJefe = [inv.arma, inv.armadura];
+        viva = pelear(h, inv, [z.jefe], azar, mundoZona, undefined, sobrar);
+        sobrarCambios(antesJefe);
+        contar(jefes, clave, viva);
+        if (!viva) break;
       }
-      if (!viva) break;
-      alExplorar?.(clave, h, inv, mundoZona, s);
-      if (fuente) restaurarFuente(h, modoFuente);
-      // Junto a la fuente (siempre hay sala de descanso) cambia a las del jefe.
-      elegirEquipadas(h, heroe.planHabilidades.jefe);
-      (niveles[clave] ??= []).push(h.nivel);
-      const antesJefe = [inv.arma, inv.armadura];
-      viva = pelear(h, inv, [z.jefe], azar, mundoZona, undefined, sobrar);
-      sobrarCambios(antesJefe);
-      contar(jefes, clave, viva);
-      if (!viva) break;
-    }
-    if (viva) {
-      (niveles.final ??= []).push(h.nivel);
-      elegirEquipadas(h, heroe.planHabilidades.jefe);
-      viva = pelear(h, inv, [zonas.jefeFinal], azar, mundo);
-      contar(jefes, 'final', viva);
+      if (viva) {
+        (niveles.final ??= []).push(h.nivel);
+        elegirEquipadas(h, heroe.planHabilidades.jefe);
+        viva = pelear(h, inv, [zonas.jefeFinal], azar, mundo);
+        contar(jefes, 'final', viva);
+      }
+      if (viva || !copia || brasas <= 0) break;
+      // Cae con brasas: vuelve a la hoguera (los dados siguen, no se rebobinan) y sigue tras la sala de descanso.
+      brasas--;
+      vueltas++;
+      h = structuredClone(copia.h);
+      inv = structuredClone(copia.inv);
+      sobrantes.length = 0;
+      sobrantes.push(...copia.sobrantes);
+      desdeZona = copia.zona;
+      desdeSala = copia.sala;
+      fuenteVuelta = copia.fuente;
     }
     if (viva) completas++;
   }
@@ -352,6 +402,7 @@ export function simular(
     recibido,
     niveles,
     completas: Math.round((completas / partidas) * 1000) / 10,
+    vueltas,
   };
 }
 
