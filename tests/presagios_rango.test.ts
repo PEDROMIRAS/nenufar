@@ -17,7 +17,9 @@ describe.each(Object.keys(PRESAGIOS.lista))('presagio %s forzado', (clave) => {
     (dif, dificultad) => {
       for (const nombre of Object.keys(HEROES)) {
         const sin = simular(nombre, PARTIDAS, dificultad).completas;
-        const con = simular(nombre, PARTIDAS, dificultad, undefined, { forzado: clave }).completas;
+        const con = simular(nombre, PARTIDAS, dificultad, undefined, {
+          presagios: { forzado: clave },
+        }).completas;
         console.log(`${clave} · ${dif} · ${nombre}: sin ${sin}% · con ${con}%`);
         expect(Math.abs(con - sin)).toBeLessThanOrEqual(TOLERANCIA);
       }

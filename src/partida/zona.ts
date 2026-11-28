@@ -50,7 +50,7 @@ import {
   probabilidadMercader,
 } from './eventos';
 import { lucharJefe, lucharVioleta, vestir, datosEquipo, ofrecerEquipo, luchar } from './combates';
-import { copiaHoguera, hogueraEn, textoBrasas } from '../core/hoguera';
+import { brasasDe, copiaHoguera, hogueraEn, textoBrasas } from '../core/hoguera';
 import { empezarOtra, volverAPortada, terminarReto, terminarPartida } from './fin';
 
 /** Carga la zona `indice` y crea su escena; su portal carga la siguiente y la pone en su lugar. */
@@ -193,7 +193,14 @@ export async function crearZona(
           encendida: hogueraEn(partida.hoguera, indice),
           encender: () => {
             if (partida.brasas <= 0)
-              return { prende: false, aviso: 'La hoguera no prende: no te quedan brasas' };
+              return {
+                prende: false,
+                // Sin brasas desde el principio (Difícil) o gastadas: no es lo mismo.
+                aviso:
+                  brasasDe(partida.dificultad) === 0
+                    ? `En ${partida.dificultad.nombre} la hoguera no prende: caer es el final`
+                    : 'La hoguera no prende: no te quedan brasas',
+              };
             partida.hoguera = copiaHoguera(guardado(partida, indice, escena.estado()));
             guardarPartida(guardado(partida, indice, escena.estado()));
             return {

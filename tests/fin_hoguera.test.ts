@@ -39,6 +39,7 @@ function partida(
     vueltas: 0,
     hoguera: conHoguera ? hoguera : null,
     combates: 9,
+    vencidos: 12,
     inventario: inventarioInicial(l, HEROES.ronin, OBJETOS),
     indiceZona: 0,
     enFinal: false,
@@ -67,7 +68,13 @@ describe('caer con la hoguera encendida', () => {
     );
     expect(volvio).toBe(true);
     expect(orden).toEqual(['mapa fuera', 'guardar', 'volver']);
-    expect(guardadas[0]).toMatchObject({ brasas: 0, vueltas: 1, combates: 9, segundos: 50 });
+    expect(guardadas[0]).toMatchObject({
+      brasas: 0,
+      vueltas: 1,
+      combates: 9,
+      vencidos: 12,
+      segundos: 50,
+    });
     // El mapa viejo ya no recibe pasos mientras carga la zona de la hoguera.
     p.pila.update(1 / 60, {} as never);
     expect(mapa.update).not.toHaveBeenCalled();

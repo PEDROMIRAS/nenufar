@@ -163,6 +163,29 @@ function jugarDesafio(
   return true;
 }
 
+/** Lo que se puede añadir a una partida simulada; con nombre, para no confundir unas cifras con otras. */
+export interface OpcionesSimulacion {
+  /**
+   * Presagios de las zonas: `forzado` pone ese en las cuatro; `probabilidad` los sortea como el juego
+   * (con la semilla de cada zona). Sin esto, o con probabilidad 0, ninguna zona tiene presagio.
+   */
+  presagios?: { forzado?: string; probabilidad?: number };
+  /** Probabilidad de una sala de evento en cada zona (como el juego); sin esto, ninguna zona la tiene. */
+  probabilidadAltar?: number;
+  /** Fracción de esos eventos que son un desafío (el resto, altares). */
+  fraccionDesafio?: number;
+  /** Fracción de los eventos que no son un desafío que son un ermitaño (el resto, altares). */
+  fraccionErmitano?: number;
+  /** Fracción de los altares que quedan que son un puesto del mercader. */
+  fraccionMercader?: number;
+  /**
+   * Juega la hoguera como el juego: al pasar por la sala de descanso guarda una copia y, al caer, vuelve a ella
+   * gastando una de las `brasas` de la dificultad (solo en su zona y nunca contra el jefe final). Sin esto, caer es el
+   * final, como siempre en los tests de equilibrado.
+   */
+  conHoguera?: boolean | ReglasHoguera;
+}
+
 /** Reglas de la hoguera, para medir variantes; `conHoguera: true` usa las del juego (las dos). */
 export interface ReglasHoguera {
   /** Caer contra el jefe final es el final, aunque queden brasas. */
@@ -186,26 +209,17 @@ export function simular(
     mundo: Mundo,
     s: number,
   ) => void,
-  /**
-   * Presagios de las zonas: `forzado` pone ese en las cuatro; `probabilidad` los sortea como el juego
-   * (con la semilla de cada zona). Sin esto, o con probabilidad 0, ninguna zona tiene presagio.
-   */
-  presagios?: { forzado?: string; probabilidad?: number },
-  /** Probabilidad de una sala de evento en cada zona (como el juego); sin esto, ninguna zona la tiene. */
-  probabilidadAltar = 0,
-  /** Fracción de esos eventos que son un desafío (el resto, altares). */
-  fraccionDesafio = 0,
-  /** Fracción de los eventos que no son un desafío que son un ermitaño (el resto, altares). */
-  fraccionErmitano = 0,
-  /** Fracción de los altares que quedan que son un puesto del mercader. */
-  fraccionMercader = 0,
-  /**
-   * Juega la hoguera como el juego: al pasar por la sala de descanso guarda una copia y, al caer, vuelve a ella
-   * gastando una de las `brasas` de la dificultad (solo en su zona y nunca contra el jefe final, como el juego). Sin esto, caer
-   * es el final, como siempre en los tests de equilibrado.
-   */
-  conHoguera: boolean | ReglasHoguera = false,
+  /** Presagios, salas de evento y hoguera (sin nada, como en los tests de equilibrado). */
+  opciones: OpcionesSimulacion = {},
 ) {
+  const {
+    presagios,
+    probabilidadAltar = 0,
+    fraccionDesafio = 0,
+    fraccionErmitano = 0,
+    fraccionMercader = 0,
+    conHoguera = false,
+  } = opciones;
   const hoguera: ReglasHoguera | null =
     conHoguera === true
       ? { finalSinVuelta: true, soloSuZona: true }

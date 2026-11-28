@@ -10,14 +10,18 @@ describe('el simulador con presagios', () => {
     '%s: con probabilidad 0 sale exactamente lo mismo que sin presagios',
     (nombre) => {
       const sin = simular(nombre, 100, DIFICULTADES.normal);
-      const con = simular(nombre, 100, DIFICULTADES.normal, undefined, { probabilidad: 0 });
+      const con = simular(nombre, 100, DIFICULTADES.normal, undefined, {
+        presagios: { probabilidad: 0 },
+      });
       expect(con).toEqual(sin);
     },
   );
 
   test('forzar la manada hace más combates por partida', () => {
     const sin = simular('ronin', 100, DIFICULTADES.normal);
-    const con = simular('ronin', 100, DIFICULTADES.normal, undefined, { forzado: 'manada' });
+    const con = simular('ronin', 100, DIFICULTADES.normal, undefined, {
+      presagios: { forzado: 'manada' },
+    });
     expect(jugados(con.reales)).toBeGreaterThan(jugados(sin.reales));
   });
 });
