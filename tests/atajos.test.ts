@@ -22,6 +22,7 @@ describe('atajos de la URL', () => {
       presagio: null,
       descanso: false,
       hoguera: false,
+      trampa: false,
     });
   });
 
@@ -70,6 +71,11 @@ describe('atajos de la URL', () => {
     expect(leerAtajos('?evento', true, 4)).toMatchObject({ eventos: true, evento: null });
     for (const e of ['desafio', 'ermitano', 'mercader'])
       expect(leerAtajos(`?${e}`, true, 4)).toMatchObject({ eventos: true, evento: e });
+  });
+
+  test('?trampa: tesoro trampa en todas las zonas, empezando en su sala', () => {
+    expect(leerAtajos('?trampa', true, 4).trampa).toBe(true);
+    expect(leerAtajos('?trampa', false, 4).trampa).toBe(false);
   });
 
   test('?hoguera también empieza en el descanso', () => {

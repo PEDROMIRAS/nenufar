@@ -42,6 +42,8 @@ export interface Atajos {
   /** ?descanso: la partida empieza dentro de la sala de descanso. ?hoguera, además, con su hoguera ya encendida. */
   descanso: boolean;
   hoguera: boolean;
+  /** ?trampa: toda zona tiene el tesoro trampa y la partida empieza dentro de su sala. */
+  trampa: boolean;
 }
 
 /** Lee los atajos de `search` (`location.search`); con `dev` falso, solo la semilla. `zonas` es cuántas hay. */
@@ -81,5 +83,6 @@ export function leerAtajos(search: string, dev: boolean, zonas: number): Atajos 
     presagio: texto('presagio'),
     descanso: si('descanso') || si('hoguera'),
     hoguera: si('hoguera'),
+    trampa: si('trampa'),
   };
 }

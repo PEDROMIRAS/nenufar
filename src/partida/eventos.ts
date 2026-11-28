@@ -1,4 +1,5 @@
 // Presagios y salas de evento (altar, ermitaño y desafío), con los atajos de desarrollo para probarlos.
+import zonas from '../data/zonas.json';
 import { ATAJOS } from './atajos';
 import { type EstadoMapa } from '../core/guardado';
 import { bestiarioCon, reglasCon } from '../core/dificultad';
@@ -120,11 +121,13 @@ export function abrirMercader(
 
 /** ?desafio, ?ermitano o ?mercader empiezan dentro de esa sala de evento de la zona, si la tiene (solo en desarrollo). */
 export function empezarEnEvento(zona: Zona): EstadoMapa | null {
-  // ?descanso y ?hoguera: dentro de la sala de descanso.
+  // ?descanso y ?hoguera: dentro de la sala de descanso; ?trampa, dentro de la del tesoro trampa.
   const sala = ATAJOS.descanso
     ? zona.salas.findIndex((s) => s.tipo === 'descanso')
-    : zona.salas.findIndex((s) => s.evento === ATAJOS.evento);
-  if (ATAJOS.descanso && sala >= 0)
+    : ATAJOS.trampa
+      ? zona.salas.findIndex((s) => s.trampa)
+      : zona.salas.findIndex((s) => s.evento === ATAJOS.evento);
+  if ((ATAJOS.descanso || ATAJOS.trampa) && sala >= 0)
     return { sala, lado: null, visitadas: [sala], hechas: [], vencidos: {}, fuenteUsada: false };
   if (ATAJOS.evento === null || sala < 0) return null;
   return { sala, lado: null, visitadas: [sala], hechas: [], vencidos: {}, fuenteUsada: false };
@@ -163,6 +166,10 @@ export function probabilidadErmitano(): number {
 /** La fracción de los altares que son un puesto del mercader; con ?mercader, todos. */
 export const probabilidadMercader = (): number =>
   ATAJOS.evento === 'mercader' ? 1 : EVENTOS.mercader.fraccion;
+
+/** ?trampa pone el tesoro trampa en todas las zonas que tengan sitio, solo en desarrollo. */
+export const probabilidadTrampa = (): number =>
+  ATAJOS.trampa ? 1 : zonas.violetas.probabilidadTrampa;
 
 /** ?presagio=clave fuerza el presagio de todas las zonas, solo en desarrollo. */
 export const presagioForzado = (): string | null =>
