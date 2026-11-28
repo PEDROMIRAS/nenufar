@@ -2,11 +2,12 @@
 //   npm run equilibrio                 → mide (N=1200 partidas por defecto) y dice qué se sale de los tests
 //   npm run equilibrio:buscar          → busca parámetros (EVALS=40, N=300, MARGEN=2, SEMILLA=7) alrededor de los de ahora
 //   npm run equilibrio:reto            → mide el reto del día (FECHAS=120 días, INTENTOS=50)
+//   npm run equilibrio:presagios       → cada presagio forzado frente a sin presagio (N=2400; el test usa 300)
 // La búsqueda no toca los JSON: imprime los valores que hay que copiar. Con N=300 da las mismas cifras que los tests.
 import { describe, test } from 'vitest';
 import { semillaDelDia } from '../../src/core/reto';
-import { DIFICULTADES, HEROES, MONSTRUOS } from '../../src/data/datos';
-import { simularReto } from '../simulador';
+import { DIFICULTADES, HEROES, MONSTRUOS, PRESAGIOS } from '../../src/data/datos';
+import { simular, simularReto } from '../simulador';
 import { buscar, campoDe, poderDe, vidaDe, type Parametro } from './buscar';
 import { entorno, medir, puntuar, tabla } from './equilibrio';
 
@@ -92,4 +93,35 @@ describe.runIf(modo === 'reto')('equilibrio: reto del día', () => {
       );
     }
   });
+});
+
+describe.runIf(modo === 'presagios')('equilibrio: presagios', () => {
+  test(
+    'cada presagio forzado en las cuatro zonas, frente a sin presagio',
+    { timeout: LARGO },
+    () => {
+      const n = numero('N', 2400);
+      const peores: string[] = [];
+      for (const [dif, d] of Object.entries(DIFICULTADES))
+        for (const nombre of Object.keys(HEROES)) {
+          const sin = simular(nombre, n, d).completas;
+          const filas = Object.keys(PRESAGIOS.lista).map((clave) => {
+            const con = simular(nombre, n, d, undefined, { forzado: clave }).completas;
+            const desvio = Math.round((con - sin) * 10) / 10;
+            peores.push(
+              `${Math.abs(desvio)}|${clave} · ${dif} · ${nombre}: ${desvio > 0 ? '+' : ''}${desvio}`,
+            );
+            return `${clave} ${con} (${desvio > 0 ? '+' : ''}${desvio})`;
+          });
+          console.log(`${dif} · ${nombre}: sin ${sin} · ${filas.join(' · ')}`);
+        }
+      peores.sort((a, b) => Number(b.split('|')[0]) - Number(a.split('|')[0]));
+      console.log(
+        `\nMayores desvíos:\n${peores
+          .slice(0, 6)
+          .map((p) => '  ' + p.split('|')[1])
+          .join('\n')}`,
+      );
+    },
+  );
 });
