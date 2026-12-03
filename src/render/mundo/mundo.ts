@@ -18,11 +18,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { crearPixelado, ponerPaleta } from './pixelar';
-
-/** PRUEBA (rama `prueba-pixel`): `?pixel` dibuja el 3D como pixel art (`&tramado=0.015&brillo=1.3`). */
-const PRUEBA = new URLSearchParams(location.search);
-const PIXEL = PRUEBA.has('pixel');
+import { crearPixelado, MODO_PIXEL as PIXEL, ponerPaleta, PRUEBA } from './pixelar';
+import { uniformesViento } from './transparencia';
 import { VignetteShader } from 'three/addons/shaders/VignetteShader.js';
 import { crearAzar } from '../../core/azar';
 import type { ObjetoSala, Sala, Salida, Tile } from '../../core/sala';
@@ -226,6 +223,17 @@ export class Mundo {
     this.puntuales = new Puntuales(this.escena, a.sombras);
 
     this.escena.add(this.luzCombate);
+    const vi = a.viento;
+    const uv = uniformesViento;
+    uv.uVientoDir.value.set(vi.direccion[0] ?? 1, vi.direccion[1] ?? 0).normalize();
+    uv.uVientoK.value = vi.onda;
+    uv.uVientoW.value = (Math.PI * 2) / vi.periodo;
+    // PRUEBA: `&sinviento` lo quita, para comparar.
+    const sin = PRUEBA.has('sinviento');
+    uv.uVientoPx.value = sin ? 0 : vi.pixeles;
+    uv.uRafagaPx.value = sin ? 0 : vi.rafaga.pixeles;
+    uv.uRafagaK.value = vi.rafaga.onda;
+    uv.uRafagaW.value = (Math.PI * 2) / vi.rafaga.periodo;
     const t = a.transparencia;
     uniformesTransparencia.uMargen.value = t.margen;
     uniformesTransparencia.uMaximo.value = t.maximo;
@@ -918,6 +926,7 @@ export class Mundo {
 
   /** Lo que se mueve solo: tiles animados, agua y luces que parpadean. */
   private animar(v: VistaSala, tiempo: number): void {
+    uniformesViento.uVientoT.value = tiempo;
     const z = this.zona;
     if (z) for (const p of v.piezas.values()) pintarPieza(p, z.imagenes, z.tam, tiempo);
     v.fuente?.actualizar(tiempo);

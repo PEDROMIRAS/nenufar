@@ -10,6 +10,13 @@
   "desenfoque": 2.4,
   "combate": { "desenfoque": 3, "foco": 0.5 },
   "relieve": { "radio": 5, "detalle": 0.35, "fuerza": 2.5, "escala": 1.5, "suelo": 0.6 },
+  "viento": {
+    "direccion": [1, 0.25],
+    "onda": 0.35,
+    "periodo": 3,
+    "pixeles": 1,
+    "rafaga": { "pixeles": 1, "periodo": 12, "onda": 0.08 }
+  },
   "bordes": { "muro": 1, "alto": 1, "fuerza": 6 },
   "bloom": { "fuerza": 0.55, "radio": 0.5, "umbral": 0.72 },
   "vineta": { "offset": 1.0, "oscuridad": 1.15 },

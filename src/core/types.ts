@@ -534,6 +534,17 @@ export interface ZonaHd2d {
 /** `src/data/hd2d.json`: el aspecto HD-2D del mapa. */
 export interface Hd2dJson {
   /**
+   * PRUEBA (`?pixel`): viento en las hojas. Una onda de `onda` radianes por casilla que va y vuelve en `periodo`
+   * segundos y corre cada grumo `pixeles` del dibujo; una ráfaga de otros `pixeles`, cada `periodo` segundos.
+   */
+  viento: {
+    direccion: number[];
+    onda: number;
+    periodo: number;
+    pixeles: number;
+    rafaga: { pixeles: number; periodo: number; onda: number };
+  };
+  /**
    * Objetos de sprite que se dibujan sin iluminar, con su color tal cual: los que dan luz (la llama del brasero
    * salía saturada en amarillo y, oscurecida en el fondo del combate, verde).
    */

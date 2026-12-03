@@ -6,6 +6,10 @@ import * as THREE from 'three';
  * Va después del OutputPass, así que trabaja en sRGB y los colores de la paleta salen exactos.
  */
 
+/** PRUEBA: `?pixel` en la dirección pone el modo pixel art (filtro, rejilla y viento). */
+export const PRUEBA = new URLSearchParams(location.search);
+export const MODO_PIXEL = PRUEBA.has('pixel');
+
 /** Cuántos colores lleva cada paleta (el sombreador la recorre entera). */
 export const COLORES_PALETA = 32;
 

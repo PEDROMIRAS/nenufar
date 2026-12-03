@@ -1,3 +1,5 @@
+import { MODO_PIXEL } from './pixelar';
+import { conViento } from './transparencia';
 import * as THREE from 'three';
 import type { Sala, Tile } from '../../core/sala';
 import type { BordeHd2d } from '../../core/types';
@@ -104,10 +106,13 @@ export function materialesBosque(
   if (borde.tipo !== 'arboles' || !muro) return null;
   return {
     tronco: materialRuido(borde.corteza, [0.45, 0.4, 0.15], azar, 2),
-    copa: new THREE.MeshLambertMaterial({
-      map: textura(tileSuelto(imagenes, muro, tam)),
-      flatShading: true,
-    }),
+    copa: conViento(
+      new THREE.MeshLambertMaterial({
+        map: textura(tileSuelto(imagenes, muro, tam)),
+        flatShading: true,
+      }),
+      MODO_PIXEL,
+    ),
   };
 }
 

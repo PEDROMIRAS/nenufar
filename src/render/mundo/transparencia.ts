@@ -15,8 +15,56 @@ export const uniformesTransparencia = {
   uMaximo: { value: 0 },
 };
 
+/**
+ * PRUEBA (`?pixel`): viento en las hojas. Cada grumo (una bola de copa, un cono de pino, una instancia del borde) se
+ * corre entero, sin deformarse, un número entero de píxeles del dibujo: una onda que llega antes a los grumos que
+ * están más atrás en la dirección del viento, y ráfagas lentas que empujan uno más. Lo marca el define `VIENTO`.
+ */
+export const uniformesViento = {
+  uVientoT: { value: 0 },
+  /** Dirección en el suelo (x, z), unitaria. */
+  uVientoDir: { value: new THREE.Vector2(1, 0) },
+  /** Radianes de la onda por casilla y por segundo. */
+  uVientoK: { value: 0 },
+  uVientoW: { value: 0 },
+  /** Píxeles que corre la onda como mucho, y los de más de una ráfaga. */
+  uVientoPx: { value: 1 },
+  uRafagaPx: { value: 1 },
+  uRafagaK: { value: 0 },
+  uRafagaW: { value: 0 },
+  /** Casillas que mide un píxel del dibujo. */
+  uPixelMundo: { value: 1 / 32 },
+};
+
 const VERTEX_DECL = /* glsl */ `varying vec3 vPosMundo;
+#ifdef VIENTO
+uniform float uVientoT;
+uniform vec2 uVientoDir;
+uniform float uVientoK;
+uniform float uVientoW;
+uniform float uVientoPx;
+uniform float uRafagaPx;
+uniform float uRafagaK;
+uniform float uRafagaW;
+uniform float uPixelMundo;
+#endif
 void main() {`;
+const VERTEX_VIENTO = /* glsl */ `#ifdef VIENTO
+{
+  mat4 mm = modelMatrix;
+  #ifdef USE_INSTANCING
+    mm = modelMatrix * instanceMatrix;
+  #endif
+  vec3 centro = mm[3].xyz;
+  float lugar = dot(centro.xz, uVientoDir);
+  float onda = 0.5 + 0.5 * sin(lugar * uVientoK - uVientoT * uVientoW);
+  float rafaga = smoothstep(0.6, 1.0, 0.5 + 0.5 * sin(uVientoT * uRafagaW - lugar * uRafagaK));
+  float px = floor(onda * uVientoPx + rafaga * uRafagaPx + 0.5);
+  vec3 desp = vec3(uVientoDir.x, 0.0, uVientoDir.y) * px * uPixelMundo;
+  transformed += inverse(mat3(mm)) * desp;
+}
+#endif
+#include <project_vertex>`;
 const VERTEX_POS = /* glsl */ `#include <project_vertex>
 {
   vec4 pm = vec4(transformed, 1.0);
@@ -42,10 +90,11 @@ if (vPosMundo.z > uHeroe.z + uMargen) {
 }`;
 
 function parche(shader: THREE.WebGLProgramParametersWithUniforms): void {
-  Object.assign(shader.uniforms, uniformesTransparencia);
+  Object.assign(shader.uniforms, uniformesTransparencia, uniformesViento);
   shader.vertexShader = shader.vertexShader
     .replace('void main() {', VERTEX_DECL)
-    .replace('#include <project_vertex>', VERTEX_POS);
+    .replace('#include <project_vertex>', VERTEX_POS)
+    .replace('#include <project_vertex>', VERTEX_VIENTO);
   shader.fragmentShader = shader.fragmentShader
     .replace('void main() {', FRAGMENT_DECL)
     .replace('#include <clipping_planes_fragment>', FRAGMENT_CORTE);
@@ -54,5 +103,13 @@ function parche(shader: THREE.WebGLProgramParametersWithUniforms): void {
 /** Hace que el material se vuelva transparente cuando tapa a la heroína. Devuelve el mismo material. */
 export function transparentar<M extends THREE.Material>(material: M): M {
   material.onBeforeCompile = parche;
+  return material;
+}
+
+/** PRUEBA: marca el material como hojas que mueve el viento (solo en el modo pixel art). Devuelve el mismo material. */
+export function conViento<M extends THREE.Material>(material: M, activo: boolean): M {
+  // three.js lee `defines` de cualquier material, aunque sus tipos solo lo declaren en ShaderMaterial.
+  const m = material as M & { defines?: Record<string, string> };
+  if (activo) m.defines = { ...m.defines, VIENTO: '' };
   return material;
 }
