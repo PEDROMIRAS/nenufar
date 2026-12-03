@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 
 /**
- * PRUEBA (rama `prueba-pixel`, desechable): lleva cada píxel del fotograma al color más cercano de una paleta
- * cerrada (comparando en OKLab, que se parece más a como vemos), con un tramado Bayer 4×4 suave antes de elegir.
+ * PRUEBA (rama `prueba-pixel`, desechable): filtro de pixel art en dos pasos sobre el fotograma.
+ * 1. El material: la rampa de la paleta cuyo tono está más cerca del píxel (en OKLab, con la luminosidad pesando
+ *    poco, para que una sombra no cambie de material: un suelo marrón en sombra sigue en la rampa de tierra).
+ * 2. La luz: el escalón de esa rampa según la luminosidad. Solo en una franja estrecha entre dos escalones se
+ *    mezclan con un tramado Bayer 4×4 (como pide Codixel: bandas lisas, tramado solo en el borde).
  * Va después del OutputPass, así que trabaja en sRGB y los colores de la paleta salen exactos.
  */
 
@@ -10,45 +13,116 @@ import * as THREE from 'three';
 export const PRUEBA = new URLSearchParams(location.search);
 export const MODO_PIXEL = PRUEBA.has('pixel');
 
-/** Cuántos colores lleva cada paleta (el sombreador la recorre entera). */
-export const COLORES_PALETA = 32;
+/**
+ * El dibujo sin luz (albedo): con `uAlbedo` a 1, todo material de la escena devuelve su propio color (textura y
+ * color, sin luces, sombras ni niebla). El filtro decide el material con él, porque con luces de color (antorchas,
+ * braseros, el fuego fatuo) el tono del dibujo iluminado engaña: la obsidiana a la luz de un brasero parece brasa.
+ */
+export const uniformeAlbedo = { uAlbedo: { value: 0 } };
 
-/** Pone `paleta` (colores «#rrggbb») en el filtro; si no tiene los 32 colores, no cambia nada. */
-export function ponerPaleta(
-  uniforms: { paleta?: { value: unknown } },
-  paleta: readonly string[] | undefined,
-): void {
-  const destino = uniforms.paleta?.value as THREE.Vector3[] | undefined;
-  if (!destino || !paleta || paleta.length !== COLORES_PALETA) return;
-  for (let i = 0; i < COLORES_PALETA; i++) {
-    const c = new THREE.Color(paleta[i]!);
-    // THREE.Color pasa el hex a lineal; el filtro trabaja en sRGB.
-    c.convertLinearToSRGB();
-    destino[i]!.set(c.r, c.g, c.b);
-  }
+/** Añade al sombreador la salida sin luz; no toca los que no son materiales de la escena (los de los pases). */
+export function inyectarAlbedo(shader: THREE.WebGLProgramParametersWithUniforms): void {
+  const f = shader.fragmentShader;
+  if (!f.includes('vec4 diffuseColor')) return;
+  const fin = f.lastIndexOf('}');
+  shader.uniforms.uAlbedo = uniformeAlbedo.uAlbedo;
+  shader.fragmentShader =
+    'uniform float uAlbedo;\n' +
+    f.slice(0, fin) +
+    'if (uAlbedo > 0.5) gl_FragColor = vec4(diffuseColor.rgb, gl_FragColor.a);\n' +
+    f.slice(fin);
 }
 
-export function crearPixelado(tramado: number, brillo: number) {
-  const colores = Array.from({ length: COLORES_PALETA }, () => new THREE.Vector3());
+/** En el modo pixel art, todos los materiales sin parche propio llevan la salida sin luz. Antes de compilar nada. */
+if (MODO_PIXEL) THREE.Material.prototype.onBeforeCompile = inyectarAlbedo;
+
+/** Rampas por zona y escalones por rampa (el sombreador las recorre enteras). */
+export const RAMPAS = 10;
+export const PASOS = 8;
+const COLORES = RAMPAS * PASOS;
+
+/** sRGB (0-1) a OKLab, igual que en el sombreador. */
+function oklab(r: number, g: number, b: number, destino: THREE.Vector3): void {
+  const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const [lr, lg, lb] = [lin(r), lin(g), lin(b)];
+  const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
+  const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
+  const s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
+  destino.set(
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  );
+}
+
+/**
+ * Pone las rampas de la zona (10 de 8 colores «#rrggbb», cada una de oscura a clara) en el filtro; si no están
+ * completas, no cambia nada.
+ */
+export function ponerRampas(
+  uniforms: Record<string, THREE.IUniform>,
+  rampas: readonly (readonly string[])[] | undefined,
+): void {
+  if (!rampas || rampas.length !== RAMPAS || rampas.some((r) => r.length !== PASOS)) return;
+  const colores = uniforms.colores!.value as THREE.Vector3[];
+  const labs = uniforms.labs!.value as THREE.Vector3[];
+  const c = new THREE.Color();
+  rampas.flat().forEach((h, i) => {
+    // THREE.Color guarda en lineal; el filtro trabaja en sRGB.
+    c.set(h).convertLinearToSRGB();
+    colores[i]!.set(c.r, c.g, c.b);
+    oklab(c.r, c.g, c.b, labs[i]!);
+  });
+}
+
+export function crearPixelado(
+  tramado: number,
+  brillo: number,
+  pesoLuz: number,
+  pesoIluminado: number,
+) {
   return {
     uniforms: {
       tDiffuse: { value: null },
-      paleta: { value: colores },
+      /** El dibujo sin luz (lineal): de él sale el material. */
+      tAlbedo: { value: null as THREE.Texture | null },
+      colores: { value: Array.from({ length: COLORES }, () => new THREE.Vector3()) },
+      labs: { value: Array.from({ length: COLORES }, () => new THREE.Vector3()) },
+      /** Media anchura de la franja de tramado entre dos escalones (fracción del salto; 0 = sin tramado). */
       tramado: { value: tramado },
       brillo: { value: brillo },
+      /** Cuánto pesa la luminosidad al elegir el material (poco: manda el tono). */
+      pesoLuz: { value: pesoLuz },
+      /** Cuánto pesa el color iluminado frente al propio al elegir el material (desempata con el tono de la luz). */
+      pesoIluminado: { value: pesoIluminado },
       /** Cuánto se ha corrido el encuadre, en píxeles del dibujo: la trama se corre con él y no centellea. */
       origen: { value: new THREE.Vector2() },
+      /**
+       * PRUEBA: 1 (por defecto) = el color más cercano al iluminado, penalizando el que se aleja del tono propio
+       * (conserva el color de la luz y evita los saltos de material en sombra); 0 = rampa por el tono propio y escalón
+       * por la luz (la opción B pura: pierde el color de la luz). `&cercano=0` para compararlas.
+       */
+      cercano: { value: Number(PRUEBA.get('cercano') ?? 1) },
+      pesoPropio: { value: Number(PRUEBA.get('pesoPropio') ?? 0.3) },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
       void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
     `,
     fragmentShader: /* glsl */ `
+      #define RAMPAS ${RAMPAS}
+      #define PASOS ${PASOS}
       uniform sampler2D tDiffuse;
-      uniform vec3 paleta[${colores.length}];
+      uniform sampler2D tAlbedo;
+      uniform vec3 colores[RAMPAS * PASOS];
+      uniform vec3 labs[RAMPAS * PASOS];
       uniform float tramado;
       uniform float brillo;
+      uniform float pesoLuz;
+      uniform float pesoIluminado;
       uniform vec2 origen;
+      uniform float cercano;
+      uniform float pesoPropio;
       varying vec2 vUv;
 
       vec3 lineal(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
@@ -65,23 +139,62 @@ export function crearPixelado(tramado: number, brillo: number) {
       }
       float bayer(vec2 p) {
         ivec2 i = ivec2(mod(p, 4.0));
-        int k = i.x + i.y * 4;
         int t[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
-        return (float(t[k]) + 0.5) / 16.0 - 0.5;
+        return (float(t[i.x + i.y * 4]) + 0.5) / 16.0;
       }
       void main() {
-        vec3 c = texture2D(tDiffuse, vUv).rgb * brillo;
-        c = clamp(c + bayer(gl_FragCoord.xy - origen) * tramado, 0.0, 1.0);
-        vec3 lab = oklab(c);
-        vec3 mejor = paleta[0];
-        float dist = 1e9;
-        for (int i = 0; i < ${colores.length}; i++) {
-          vec3 d = oklab(paleta[i]) - lab;
-          d.x *= 1.4; // la luminosidad pesa más: mantiene el volumen
-          float e = dot(d, d);
-          if (e < dist) { dist = e; mejor = paleta[i]; }
+        vec3 lab = oklab(clamp(texture2D(tDiffuse, vUv).rgb * brillo, 0.0, 1.0));
+        // El dibujo sin luz está en lineal (no pasa por el OutputPass): a sRGB.
+        vec3 al = clamp(texture2D(tAlbedo, vUv).rgb, 0.0, 1.0);
+        al = mix(al * 12.92, 1.055 * pow(al, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, al));
+        vec3 propio = oklab(al);
+
+        if (cercano > 0.5) {
+          // El tono propio, con el croma que tendría a la luz que recibe el píxel.
+          vec2 tono = propio.yz * (lab.x / max(propio.x, 1e-3));
+          vec3 t = lab;
+          t.x += (bayer(gl_FragCoord.xy - origen) - 0.5) * tramado * 0.1;
+          vec3 elegidoC = colores[0];
+          float mejorC = 1e9;
+          for (int i = 0; i < RAMPAS * PASOS; i++) {
+            vec3 d = labs[i] - t;
+            d.x *= 1.4;
+            vec2 g = labs[i].yz - tono;
+            float e = dot(d, d) + pesoPropio * dot(g, g);
+            if (e < mejorC) { mejorC = e; elegidoC = colores[i]; }
+          }
+          gl_FragColor = vec4(elegidoC, 1.0);
+          return;
         }
-        gl_FragColor = vec4(mejor, 1.0);
+
+        // 1. El material: la rampa con algún escalón más cerca del color propio, sin luz (la luminosidad pesa poco).
+        int rampa = 0;
+        float mejor = 1e9;
+        for (int r = 0; r < RAMPAS; r++) {
+          for (int k = 0; k < PASOS; k++) {
+            vec3 d = labs[r * PASOS + k] - propio;
+            d.x *= pesoLuz;
+            vec2 h = labs[r * PASOS + k].yz - lab.yz;
+            float e = dot(d, d) + pesoIluminado * dot(h, h);
+            if (e < mejor) { mejor = e; rampa = r; }
+          }
+        }
+
+        // 2. La luz: los dos escalones que la rodean y, solo cerca de la mitad, el tramado.
+        int base = rampa * PASOS;
+        int k = 0;
+        for (int i = 1; i < PASOS; i++) if (lab.x >= labs[base + i].x) k = i;
+        int elegido = k;
+        if (k < PASOS - 1) {
+          float l0 = labs[base + k].x;
+          float l1 = labs[base + k + 1].x;
+          float t = clamp((lab.x - l0) / max(l1 - l0, 1e-4), 0.0, 1.0);
+          float a = 0.5 - tramado;
+          float b = 0.5 + tramado;
+          float mezcla = t <= a ? 0.0 : t >= b ? 1.0 : (t - a) / max(b - a, 1e-4);
+          if (mezcla > bayer(gl_FragCoord.xy - origen)) elegido = k + 1;
+        }
+        gl_FragColor = vec4(colores[base + elegido], 1.0);
       }
     `,
   };

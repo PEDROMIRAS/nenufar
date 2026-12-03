@@ -504,8 +504,16 @@ export interface ZonaHd2d {
   fondo: string;
   /** Si los objetos que tienen modelo 3D (columnas, pilares, candelabros…) lo usan; si no, son sprites de pie con su dibujo. */
   modelos: boolean;
-  /** PRUEBA (`?pixel`): los 32 colores a los que se lleva cada píxel de la sala en el modo pixel art. */
-  paleta?: string[];
+  /**
+   * PRUEBA (`?pixel`): las 10 rampas de 8 colores (de oscuro a claro) del modo pixel art: cada píxel toma el material
+   * de la rampa más cercana en tono y el escalón según su luz.
+   */
+  rampas?: string[][];
+  /**
+   * PRUEBA (`?pixel`): cuánto se protege el tono propio (sin luz) al elegir color: más, menos saltos de material en
+   * las sombras; menos, más color de la luz (las Ruinas son grises y lo cálido lo pone la luz).
+   */
+  pesoPropio?: number;
   /** PRUEBA (`?pixel`): cuánto se aclara la sala antes de llevarla a la paleta. */
   brillo?: number;
   cielo: { arriba: string; abajo: string; intensidad: number };

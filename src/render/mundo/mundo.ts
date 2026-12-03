@@ -18,7 +18,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { crearPixelado, MODO_PIXEL as PIXEL, ponerPaleta, PRUEBA } from './pixelar';
+import { crearPixelado, MODO_PIXEL as PIXEL, ponerRampas, PRUEBA, uniformeAlbedo } from './pixelar';
 import { uniformesViento } from './transparencia';
 import { VignetteShader } from 'three/addons/shaders/VignetteShader.js';
 import { crearAzar } from '../../core/azar';
@@ -152,6 +152,11 @@ export class Mundo {
   private readonly tiltV: ShaderPass;
   /** PRUEBA: el filtro de pixel art (`?pixel`), si está puesto. */
   private readonly pixelado: ShaderPass | null = null;
+  /** PRUEBA: el dibujo sin luz, del tamaño del de la escena (de él saca el filtro el material). */
+  private readonly albedo = new THREE.WebGLRenderTarget(1, 1, {
+    minFilter: THREE.NearestFilter,
+    magFilter: THREE.NearestFilter,
+  });
   private readonly cielo: THREE.HemisphereLight;
   private readonly principal: THREE.DirectionalLight;
   private readonly puntuales: Puntuales;
@@ -250,8 +255,14 @@ export class Mundo {
     if (PIXEL) {
       this.composer.addPass(new OutputPass());
       this.pixelado = new ShaderPass(
-        crearPixelado(Number(PRUEBA.get('tramado') ?? 0.015), Number(PRUEBA.get('brillo') ?? 1.3)),
+        crearPixelado(
+          Number(PRUEBA.get('tramado') ?? 0.15),
+          Number(PRUEBA.get('brillo') ?? 1.3),
+          Number(PRUEBA.get('pesoLuz') ?? 0.3),
+          Number(PRUEBA.get('pesoIluminado') ?? 0.35),
+        ),
       );
+      this.pixelado.uniforms.tAlbedo!.value = this.albedo.texture;
       this.composer.addPass(this.pixelado);
     } else this.montarEfectos(a);
 
@@ -318,6 +329,7 @@ export class Mundo {
     this.renderer.domElement.style.width = `${innerWidth}px`;
     this.renderer.domElement.style.height = `${innerHeight}px`;
     this.composer.setSize(w, h);
+    this.albedo.setSize(w, h);
     this.encuadrar();
     this.desenfoqueH = this.a.desenfoque / w;
     this.desenfoqueV = this.a.desenfoque / h;
@@ -332,9 +344,11 @@ export class Mundo {
   ): void {
     this.vaciar();
     if (this.pixelado) {
-      ponerPaleta(this.pixelado.uniforms, aspecto.paleta);
+      ponerRampas(this.pixelado.uniforms, aspecto.rampas);
       if (!PRUEBA.has('brillo') && aspecto.brillo)
         this.pixelado.uniforms.brillo!.value = aspecto.brillo;
+      if (!PRUEBA.has('pesoPropio') && aspecto.pesoPropio !== undefined)
+        this.pixelado.uniforms.pesoPropio!.value = aspecto.pesoPropio;
     }
     this.escena.background = new THREE.Color(aspecto.fondo);
     this.escena.fog = aspecto.niebla ? new THREE.FogExp2(aspecto.fondo, aspecto.niebla) : null;
@@ -847,7 +861,7 @@ export class Mundo {
       ((this.pantalla.y + 1) / 2) * lienzo.height,
     );
     this.enfocarBordes(v);
-    this.composer.render();
+    this.renderizar();
   }
 
   /**
@@ -900,6 +914,21 @@ export class Mundo {
     // Nada se vuelve transparente: el hueco se va fuera de la pantalla.
     uniformesTransparencia.uHeroePx.value.set(-1e5, -1e5);
     this.enfocar(this.a.combate.foco, this.a.combate.desenfoque);
+    this.renderizar();
+  }
+
+  /** El fotograma: en el modo pixel art, antes el dibujo sin luz (sin rehacer las sombras), que usa el filtro. */
+  private renderizar(): void {
+    if (this.pixelado) {
+      const sombras = this.renderer.shadowMap.autoUpdate;
+      this.renderer.shadowMap.autoUpdate = false;
+      uniformeAlbedo.uAlbedo.value = 1;
+      this.renderer.setRenderTarget(this.albedo);
+      this.renderer.render(this.escena, this.camara);
+      this.renderer.setRenderTarget(null);
+      uniformeAlbedo.uAlbedo.value = 0;
+      this.renderer.shadowMap.autoUpdate = sombras;
+    }
     this.composer.render();
   }
 

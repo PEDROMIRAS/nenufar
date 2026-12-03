@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { inyectarAlbedo, MODO_PIXEL } from './pixelar';
 
 /**
  * Lo que queda entre la cámara y la heroína se vuelve transparente: los fragmentos más cerca de la cámara
@@ -90,6 +91,7 @@ if (vPosMundo.z > uHeroe.z + uMargen) {
 }`;
 
 function parche(shader: THREE.WebGLProgramParametersWithUniforms): void {
+  if (MODO_PIXEL) inyectarAlbedo(shader);
   Object.assign(shader.uniforms, uniformesTransparencia, uniformesViento);
   shader.vertexShader = shader.vertexShader
     .replace('void main() {', VERTEX_DECL)
