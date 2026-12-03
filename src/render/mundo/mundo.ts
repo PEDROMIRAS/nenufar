@@ -18,6 +18,11 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { crearPixelado, PALETA_BOSQUE } from './pixelar';
+
+/** PRUEBA (rama `prueba-pixel`): `?pixel` dibuja el 3D como pixel art (`&tramado=0.015&brillo=1.3`). */
+const PRUEBA = new URLSearchParams(location.search);
+const PIXEL = PRUEBA.has('pixel');
 import { VignetteShader } from 'three/addons/shaders/VignetteShader.js';
 import { crearAzar } from '../../core/azar';
 import type { ObjetoSala, Sala, Salida, Tile } from '../../core/sala';
@@ -193,8 +198,9 @@ export class Mundo {
     this.renderer = new THREE.WebGLRenderer({ antialias: false });
     this.renderer.setPixelRatio(1);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = PIXEL ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
     const el = this.renderer.domElement;
+    if (PIXEL) el.style.imageRendering = 'pixelated';
     el.id = 'mundo';
     el.setAttribute('aria-hidden', 'true');
     lienzo.before(el);
@@ -231,6 +237,25 @@ export class Mundo {
       p.uniforms.mitad!.value = new THREE.Vector2();
       p.uniforms.fuerza!.value = a.bordes.fuerza;
     }
+    if (PIXEL) {
+      this.composer.addPass(new OutputPass());
+      this.composer.addPass(
+        new ShaderPass(
+          crearPixelado(
+            PALETA_BOSQUE,
+            Number(PRUEBA.get('tramado') ?? 0.015),
+            Number(PRUEBA.get('brillo') ?? 1.3),
+          ),
+        ),
+      );
+    } else this.montarEfectos(a);
+
+    // Va después del listener de prepararPantalla: el canvas 2D ya tiene su tamaño nuevo.
+    alRedimensionar(() => this.ajustarTamano());
+    this.ajustarTamano();
+  }
+
+  private montarEfectos(a: Hd2dJson): void {
     this.composer.addPass(this.tiltH);
     this.composer.addPass(this.tiltV);
     this.composer.addPass(
@@ -246,10 +271,6 @@ export class Mundo {
     vineta.uniforms.darkness!.value = a.vineta.oscuridad;
     this.composer.addPass(vineta);
     this.composer.addPass(new OutputPass());
-
-    // Va después del listener de prepararPantalla: el canvas 2D ya tiene su tamaño nuevo.
-    alRedimensionar(() => this.ajustarTamano());
-    this.ajustarTamano();
   }
 
   /**
@@ -273,7 +294,10 @@ export class Mundo {
   }
 
   private ajustarTamano(): void {
-    const densidad = Math.min(window.devicePixelRatio || 1, this.a.resolucionMaxima);
+    // En la prueba de pixel art, un píxel del dibujo es un píxel de la sala (32 por casilla).
+    const densidad = PIXEL
+      ? SALA_ANCHO / rectSala().ancho
+      : Math.min(window.devicePixelRatio || 1, this.a.resolucionMaxima);
     const w = Math.round(innerWidth * densidad);
     const h = Math.round(innerHeight * densidad);
     this.renderer.setSize(w, h, false);
