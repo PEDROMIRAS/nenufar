@@ -18,7 +18,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { crearPixelado, PALETA_BOSQUE } from './pixelar';
+import { crearPixelado, ponerPaleta } from './pixelar';
 
 /** PRUEBA (rama `prueba-pixel`): `?pixel` dibuja el 3D como pixel art (`&tramado=0.015&brillo=1.3`). */
 const PRUEBA = new URLSearchParams(location.search);
@@ -153,6 +153,8 @@ export class Mundo {
   private readonly camara: THREE.PerspectiveCamera;
   private readonly tiltH: ShaderPass;
   private readonly tiltV: ShaderPass;
+  /** PRUEBA: el filtro de pixel art (`?pixel`), si está puesto. */
+  private readonly pixelado: ShaderPass | null = null;
   private readonly cielo: THREE.HemisphereLight;
   private readonly principal: THREE.DirectionalLight;
   private readonly puntuales: Puntuales;
@@ -239,15 +241,10 @@ export class Mundo {
     }
     if (PIXEL) {
       this.composer.addPass(new OutputPass());
-      this.composer.addPass(
-        new ShaderPass(
-          crearPixelado(
-            PALETA_BOSQUE,
-            Number(PRUEBA.get('tramado') ?? 0.015),
-            Number(PRUEBA.get('brillo') ?? 1.3),
-          ),
-        ),
+      this.pixelado = new ShaderPass(
+        crearPixelado(Number(PRUEBA.get('tramado') ?? 0.015), Number(PRUEBA.get('brillo') ?? 1.3)),
       );
+      this.composer.addPass(this.pixelado);
     } else this.montarEfectos(a);
 
     // Va después del listener de prepararPantalla: el canvas 2D ya tiene su tamaño nuevo.
@@ -279,7 +276,16 @@ export class Mundo {
    * cada fotograma, porque en el mapa en vertical sigue a la heroína.
    */
   private encuadrar(): void {
-    const { x, y, ancho, alto } = rectSala();
+    const r = rectSala();
+    const { ancho, alto } = r;
+    let { x, y } = r;
+    if (PIXEL && !PRUEBA.has('sinrejilla')) {
+      // Que la sala se corra de píxel en píxel del dibujo (si no, al seguir a la heroína en vertical, todo tiembla).
+      const d = SALA_ANCHO / ancho;
+      x = Math.round(x * d) / d;
+      y = Math.round(y * d) / d;
+      this.pixelado?.uniforms.origen!.value.set(Math.round(x * d), -Math.round(y * d));
+    }
     this.camara.setViewOffset(ancho, alto, -x, -y, innerWidth, innerHeight);
     const s = this.sala2d;
     s.x = x;
@@ -317,6 +323,11 @@ export class Mundo {
     tam: number,
   ): void {
     this.vaciar();
+    if (this.pixelado) {
+      ponerPaleta(this.pixelado.uniforms, aspecto.paleta);
+      if (!PRUEBA.has('brillo') && aspecto.brillo)
+        this.pixelado.uniforms.brillo!.value = aspecto.brillo;
+    }
     this.escena.background = new THREE.Color(aspecto.fondo);
     this.escena.fog = aspecto.niebla ? new THREE.FogExp2(aspecto.fondo, aspecto.niebla) : null;
     this.cielo.color.set(aspecto.cielo.arriba);
@@ -774,7 +785,9 @@ export class Mundo {
     direccion: Direccion,
     tiempo: number,
   ): void {
-    actores.colocarActor(a, x, y, animacion, direccion, tiempo);
+    // PRUEBA: en pixel art, los sprites van de píxel en píxel del juego (la posición interpolada tiene decimales).
+    if (PIXEL) actores.colocarActor(a, Math.round(x), Math.round(y), animacion, direccion, tiempo);
+    else actores.colocarActor(a, x, y, animacion, direccion, tiempo);
   }
 
   /**

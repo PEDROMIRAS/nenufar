@@ -6,32 +6,34 @@ import * as THREE from 'three';
  * Va después del OutputPass, así que trabaja en sRGB y los colores de la paleta salen exactos.
  */
 
-/** Paleta de 32 colores del Bosque, hecha a mano para la prueba. */
-export const PALETA_BOSQUE = [
-  // oscuros
-  0x0b0f14, 0x12201e, 0x1a2f24, 0x22402a,
-  // verdes, del frío al amarillo
-  0x2d5530, 0x3a6b34, 0x4e8238, 0x67993c, 0x86b043, 0xa9c94e, 0xcfe07a,
-  // agua
-  0x10343f, 0x17505c, 0x1f6f78, 0x2f9393, 0x55b8b0, 0x9adbc8,
-  // tierra y madera
-  0x2a1c16, 0x46301f, 0x6b4a2c, 0x8f6a3c, 0xb58c52,
-  // piedra
-  0x3b2c22, 0x5d6573, 0x8a919a, 0xc2c6c2,
-  // acentos
-  0x6e2a3c, 0xb0423f, 0xe3a83d, 0xf2e6b0, 0x7a5aa8, 0xd36b8c,
-];
+/** Cuántos colores lleva cada paleta (el sombreador la recorre entera). */
+export const COLORES_PALETA = 32;
 
-export function crearPixelado(paleta: readonly number[], tramado: number, brillo: number) {
-  const colores = paleta.map(
-    (c) => new THREE.Vector3((c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255),
-  );
+/** Pone `paleta` (colores «#rrggbb») en el filtro; si no tiene los 32 colores, no cambia nada. */
+export function ponerPaleta(
+  uniforms: { paleta?: { value: unknown } },
+  paleta: readonly string[] | undefined,
+): void {
+  const destino = uniforms.paleta?.value as THREE.Vector3[] | undefined;
+  if (!destino || !paleta || paleta.length !== COLORES_PALETA) return;
+  for (let i = 0; i < COLORES_PALETA; i++) {
+    const c = new THREE.Color(paleta[i]!);
+    // THREE.Color pasa el hex a lineal; el filtro trabaja en sRGB.
+    c.convertLinearToSRGB();
+    destino[i]!.set(c.r, c.g, c.b);
+  }
+}
+
+export function crearPixelado(tramado: number, brillo: number) {
+  const colores = Array.from({ length: COLORES_PALETA }, () => new THREE.Vector3());
   return {
     uniforms: {
       tDiffuse: { value: null },
       paleta: { value: colores },
       tramado: { value: tramado },
       brillo: { value: brillo },
+      /** Cuánto se ha corrido el encuadre, en píxeles del dibujo: la trama se corre con él y no centellea. */
+      origen: { value: new THREE.Vector2() },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -42,6 +44,7 @@ export function crearPixelado(paleta: readonly number[], tramado: number, brillo
       uniform vec3 paleta[${colores.length}];
       uniform float tramado;
       uniform float brillo;
+      uniform vec2 origen;
       varying vec2 vUv;
 
       vec3 lineal(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
@@ -64,7 +67,7 @@ export function crearPixelado(paleta: readonly number[], tramado: number, brillo
       }
       void main() {
         vec3 c = texture2D(tDiffuse, vUv).rgb * brillo;
-        c = clamp(c + bayer(gl_FragCoord.xy) * tramado, 0.0, 1.0);
+        c = clamp(c + bayer(gl_FragCoord.xy - origen) * tramado, 0.0, 1.0);
         vec3 lab = oklab(c);
         vec3 mejor = paleta[0];
         float dist = 1e9;

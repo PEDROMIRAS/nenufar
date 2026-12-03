@@ -504,6 +504,10 @@ export interface ZonaHd2d {
   fondo: string;
   /** Si los objetos que tienen modelo 3D (columnas, pilares, candelabros…) lo usan; si no, son sprites de pie con su dibujo. */
   modelos: boolean;
+  /** PRUEBA (`?pixel`): los 32 colores a los que se lleva cada píxel de la sala en el modo pixel art. */
+  paleta?: string[];
+  /** PRUEBA (`?pixel`): cuánto se aclara la sala antes de llevarla a la paleta. */
+  brillo?: number;
   cielo: { arriba: string; abajo: string; intensidad: number };
   /** Luz principal (direccional, con sombras), desde arriba a la izquierda y del lado de la cámara. */
   principal: { color: string; intensidad: number };
