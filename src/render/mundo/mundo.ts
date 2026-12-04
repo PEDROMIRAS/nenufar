@@ -344,7 +344,12 @@ export class Mundo {
   ): void {
     this.vaciar();
     if (this.pixelado) {
-      ponerRampas(this.pixelado.uniforms, aspecto.rampas);
+      // PRUEBA: `&rampas=` (JSON en base64) sustituye las rampas de la zona, para comparar variantes.
+      const otras = PRUEBA.get('rampas');
+      ponerRampas(
+        this.pixelado.uniforms,
+        otras ? (JSON.parse(atob(otras)) as string[][]) : aspecto.rampas,
+      );
       if (!PRUEBA.has('brillo') && aspecto.brillo)
         this.pixelado.uniforms.brillo!.value = aspecto.brillo;
       if (!PRUEBA.has('pesoPropio') && aspecto.pesoPropio !== undefined)
