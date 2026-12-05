@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { inyectarAlbedo, MODO_PIXEL } from './pixelar';
+import { inyectarAlbedo } from './pixelar';
 
 /**
  * Lo que queda entre la cámara y la heroína se vuelve transparente: los fragmentos más cerca de la cámara
@@ -17,7 +17,7 @@ export const uniformesTransparencia = {
 };
 
 /**
- * PRUEBA (`?pixel`): viento en las hojas. Cada grumo (una bola de copa, un cono de pino, una instancia del borde) se
+ * Viento en las hojas. Cada grumo (una bola de copa, un cono de pino, una instancia del borde) se
  * corre entero, sin deformarse, un número entero de píxeles del dibujo: una onda que llega antes a los grumos que
  * están más atrás en la dirección del viento, y ráfagas lentas que empujan uno más. Lo marca el define `VIENTO`.
  */
@@ -91,7 +91,7 @@ if (vPosMundo.z > uHeroe.z + uMargen) {
 }`;
 
 function parche(shader: THREE.WebGLProgramParametersWithUniforms): void {
-  if (MODO_PIXEL) inyectarAlbedo(shader);
+  inyectarAlbedo(shader);
   Object.assign(shader.uniforms, uniformesTransparencia, uniformesViento);
   shader.vertexShader = shader.vertexShader
     .replace('void main() {', VERTEX_DECL)
@@ -108,10 +108,10 @@ export function transparentar<M extends THREE.Material>(material: M): M {
   return material;
 }
 
-/** PRUEBA: marca el material como hojas que mueve el viento (solo en el modo pixel art). Devuelve el mismo material. */
-export function conViento<M extends THREE.Material>(material: M, activo: boolean): M {
+/** Marca el material como hojas que mueve el viento. Devuelve el mismo material. */
+export function conViento<M extends THREE.Material>(material: M): M {
   // three.js lee `defines` de cualquier material, aunque sus tipos solo lo declaren en ShaderMaterial.
   const m = material as M & { defines?: Record<string, string> };
-  if (activo) m.defines = { ...m.defines, VIENTO: '' };
+  m.defines = { ...m.defines, VIENTO: '' };
   return material;
 }

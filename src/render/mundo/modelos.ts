@@ -3,7 +3,6 @@ import type { Tile } from '../../core/sala';
 import type { MaterialesBosque } from './borde';
 import type { ArcoHd2d } from '../../core/types';
 import { materialRuido, paleta } from './texturas';
-import { MODO_PIXEL } from './pixelar';
 import { conViento } from './transparencia';
 
 /**
@@ -65,10 +64,7 @@ export function crearModelo(
     case 'pino_inf': {
       if (!bosque) return null;
       // Conos apilados con los verdes del pino.
-      const agujas = conViento(
-        materialRuido(colores(3, verde), [0.3, 0.45, 0.25], azar),
-        MODO_PIXEL,
-      );
+      const agujas = conViento(materialRuido(colores(3, verde), [0.3, 0.45, 0.25], azar));
       poner(troncoGeo(), bosque.tronco, 0, 0, 0, [0.08, 0.5, 0.08]);
       [
         [0.42, 0.62, 0.3],
@@ -90,7 +86,6 @@ export function crearModelo(
       const [flor = 0xe08aa8] = colores(1, rosa);
       const hojas = conViento(
         materialRuido([...colores(3, verde), flor], [0.4, 0.33, 0.17, 0.1], azar),
-        MODO_PIXEL,
       );
       for (let k = 0; k < 4; k++) {
         const a = (k / 4) * Math.PI * 2 + azar();

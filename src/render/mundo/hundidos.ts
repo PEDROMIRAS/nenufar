@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { HundidoHd2d } from '../../core/types';
-import { MODO_PIXEL, PRUEBA } from './pixelar';
 import { ruido } from './texturas';
 
 /**
@@ -87,12 +86,10 @@ export function crearHundidos(
       specular: new THREE.Color(a.brillo, a.brillo, a.brillo),
     }),
   );
-  // PRUEBA: en pixel art la lava brilla por sí misma (`emisivoPixel`; `&lava=x` para comparar).
-  const propio = Number(PRUEBA.get('lava') ?? a.emisivoPixel ?? 0);
-  if (MODO_PIXEL && propio > 0) {
-    const m = lamina.material;
-    m.emissiveMap = tex;
-    m.emissive.setScalar(propio);
+  // La lava brilla por sí misma: con la luz de la sala sola se apagaba en pardo.
+  if (a.emisivo) {
+    lamina.material.emissiveMap = tex;
+    lamina.material.emissive.setScalar(a.emisivo);
   }
   lamina.position.y = -a.nivel;
   const fondo = new THREE.Mesh(

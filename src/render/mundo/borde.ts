@@ -1,4 +1,3 @@
-import { MODO_PIXEL } from './pixelar';
 import { conViento } from './transparencia';
 import * as THREE from 'three';
 import type { Sala, Tile } from '../../core/sala';
@@ -111,7 +110,6 @@ export function materialesBosque(
         map: textura(tileSuelto(imagenes, muro, tam)),
         flatShading: true,
       }),
-      MODO_PIXEL,
     ),
   };
 }

@@ -63,6 +63,8 @@ async function iniciar(): Promise<void> {
   if (!canvas) throw new Error('Falta el canvas #juego');
   const ctx = prepararPantalla(canvas);
   vigilarActualizaciones();
+  // ?rampas=…: otra paleta en todas las zonas (solo en desarrollo, para comparar).
+  if (ATAJOS.rampas) for (const z of Object.values(HD2D.zonas)) z.rampas = ATAJOS.rampas;
   const mundo = new Mundo(canvas, HD2D);
   prepararSonido();
 

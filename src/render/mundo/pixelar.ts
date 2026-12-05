@@ -2,22 +2,17 @@ import * as THREE from 'three';
 import { SALA_ALTO, SALA_ANCHO } from '../pantalla';
 
 /**
- * PRUEBA (rama `prueba-pixel`, desechable): filtro de pixel art en dos pasos sobre el fotograma.
- * 1. El material: la rampa de la paleta cuyo tono está más cerca del píxel (en OKLab, con la luminosidad pesando
- *    poco, para que una sombra no cambie de material: un suelo marrón en sombra sigue en la rampa de tierra).
- * 2. La luz: el escalón de esa rampa según la luminosidad. Solo en una franja estrecha entre dos escalones se
- *    mezclan con un tramado Bayer 4×4 (como pide Codixel: bandas lisas, tramado solo en el borde).
- * Va después del OutputPass, así que trabaja en sRGB y los colores de la paleta salen exactos.
+ * El filtro de pixel art sobre el fotograma (la escena se dibuja a 32 px por casilla y se amplía sin suavizar): cada
+ * píxel toma el color de la paleta de la zona más cercano al que tiene iluminado (en OKLab), sin alejarse mucho de su
+ * tono propio sin luz (`pesoPropio`), con un tramado Bayer 4×4 en el borde entre dos escalones, anclado a la sala para
+ * que no centellee al moverse la cámara. Lleva también la viñeta, pegada a la sala por lo mismo. Va después del
+ * OutputPass, así que trabaja en sRGB y los colores de la paleta salen exactos.
  */
-
-/** PRUEBA: `?pixel` en la dirección pone el modo pixel art (filtro, rejilla y viento). */
-export const PRUEBA = new URLSearchParams(location.search);
-export const MODO_PIXEL = PRUEBA.has('pixel');
 
 /**
  * El dibujo sin luz (albedo): con `uAlbedo` a 1, todo material de la escena devuelve su propio color (textura y
- * color, sin luces, sombras ni niebla). El filtro decide el material con él, porque con luces de color (antorchas,
- * braseros, el fuego fatuo) el tono del dibujo iluminado engaña: la obsidiana a la luz de un brasero parece brasa.
+ * color, sin luces, sombras ni niebla). El filtro saca de él el tono propio, porque con luces de color (antorchas,
+ * braseros, el fuego fatuo) el dibujo iluminado engaña: la obsidiana a la luz de un brasero parece brasa.
  */
 export const uniformeAlbedo = { uAlbedo: { value: 0 } };
 
@@ -34,8 +29,8 @@ export function inyectarAlbedo(shader: THREE.WebGLProgramParametersWithUniforms)
     f.slice(fin);
 }
 
-/** En el modo pixel art, todos los materiales sin parche propio llevan la salida sin luz. Antes de compilar nada. */
-if (MODO_PIXEL) THREE.Material.prototype.onBeforeCompile = inyectarAlbedo;
+/** Todos los materiales sin parche propio llevan la salida sin luz. Antes de compilar nada. */
+THREE.Material.prototype.onBeforeCompile = inyectarAlbedo;
 
 /** Rampas (las 10 de la zona y las comunes) y escalones por rampa (el sombreador las recorre enteras). */
 export const RAMPAS = 11;
@@ -62,10 +57,10 @@ function oklab(r: number, g: number, b: number, destino: THREE.Vector3): void {
  */
 export function ponerRampas(
   uniforms: Record<string, THREE.IUniform>,
-  rampas: readonly (readonly string[])[] | undefined,
+  rampas: readonly (readonly string[])[],
   comunes: readonly (readonly string[])[],
 ): void {
-  const todas = [...(rampas ?? []), ...comunes];
+  const todas = [...rampas, ...comunes];
   if (todas.length !== RAMPAS || todas.some((r) => r.length !== PASOS)) return;
   const colores = uniforms.colores!.value as THREE.Vector3[];
   const labs = uniforms.labs!.value as THREE.Vector3[];
@@ -78,36 +73,23 @@ export function ponerRampas(
   });
 }
 
-export function crearPixelado(
-  tramado: number,
-  brillo: number,
-  pesoLuz: number,
-  pesoIluminado: number,
-) {
+export function crearPixelado(tramado: number) {
   return {
     uniforms: {
       tDiffuse: { value: null },
-      /** El dibujo sin luz (lineal): de él sale el material. */
+      /** El dibujo sin luz (lineal): de él sale el tono propio. */
       tAlbedo: { value: null as THREE.Texture | null },
       colores: { value: Array.from({ length: COLORES }, () => new THREE.Vector3()) },
       labs: { value: Array.from({ length: COLORES }, () => new THREE.Vector3()) },
       /** Media anchura de la franja de tramado entre dos escalones (fracción del salto; 0 = sin tramado). */
       tramado: { value: tramado },
-      brillo: { value: brillo },
-      /** Cuánto pesa la luminosidad al elegir el material (poco: manda el tono). */
-      pesoLuz: { value: pesoLuz },
-      /** Cuánto pesa el color iluminado frente al propio al elegir el material (desempata con el tono de la luz). */
-      pesoIluminado: { value: pesoIluminado },
+      /** Cuánto se aclara el fotograma antes de llevarlo a la paleta (por zona). */
+      brillo: { value: 1 },
       /** Cuánto se ha corrido el encuadre, en píxeles del dibujo: la trama se corre con él y no centellea. */
       origen: { value: new THREE.Vector2() },
-      /**
-       * PRUEBA: 1 (por defecto) = el color más cercano al iluminado, penalizando el que se aleja del tono propio
-       * (conserva el color de la luz y evita los saltos de material en sombra); 0 = rampa por el tono propio y escalón
-       * por la luz (la opción B pura: pierde el color de la luz). `&cercano=0` para compararlas.
-       */
-      cercano: { value: Number(PRUEBA.get('cercano') ?? 1) },
-      pesoPropio: { value: Number(PRUEBA.get('pesoPropio') ?? 0.3) },
-      /** PRUEBA (`&vineta`): la viñeta de `main`, antes de cuantizar (baja por los escalones). 0 = sin viñeta. */
+      /** Cuánto se protege el tono propio al elegir color (por zona). */
+      pesoPropio: { value: 0 },
+      /** Oscuridad de la viñeta (0 = sin viñeta) y cuánto se extiende. */
       vineta: { value: 0 },
       vinetaOffset: { value: 1 },
       /** Esquina de arriba a la izquierda de la sala y alto del dibujo, en píxeles del dibujo (la viñeta va con la sala). */
@@ -126,10 +108,7 @@ export function crearPixelado(
       uniform vec3 labs[RAMPAS * PASOS];
       uniform float tramado;
       uniform float brillo;
-      uniform float pesoLuz;
-      uniform float pesoIluminado;
       uniform vec2 origen;
-      uniform float cercano;
       uniform float pesoPropio;
       uniform float vineta;
       uniform float vinetaOffset;
@@ -154,7 +133,7 @@ export function crearPixelado(
         return (float(t[i.x + i.y * 4]) + 0.5) / 16.0;
       }
       void main() {
-        // Posición en la sala (0-1) y la viñeta de main desde su centro, sin pasar del máximo de main en las esquinas.
+        // Posición en la sala (0-1) y la viñeta desde su centro, sin pasar en las esquinas de su máximo dentro de ella.
         vec2 enSala = vec2(gl_FragCoord.x - sala.x, sala.z - gl_FragCoord.y - sala.y) / vec2(${SALA_ANCHO}.0, ${SALA_ALTO}.0);
         vec2 v = (enSala - 0.5) * vinetaOffset;
         float cuanto = vineta > 0.0 ? min(dot(v, v), 0.5 * vinetaOffset * vinetaOffset) : 0.0;
@@ -165,52 +144,20 @@ export function crearPixelado(
         al = mix(al * 12.92, 1.055 * pow(al, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, al));
         vec3 propio = oklab(al);
 
-        if (cercano > 0.5) {
-          // El tono propio, con el croma que tendría a la luz que recibe el píxel.
-          vec2 tono = propio.yz * (lab.x / max(propio.x, 1e-3));
-          vec3 t = lab;
-          t.x += (bayer(gl_FragCoord.xy - origen) - 0.5) * tramado * 0.1;
-          vec3 elegidoC = colores[0];
-          float mejorC = 1e9;
-          for (int i = 0; i < RAMPAS * PASOS; i++) {
-            vec3 d = labs[i] - t;
-            d.x *= 1.4;
-            vec2 g = labs[i].yz - tono;
-            float e = dot(d, d) + pesoPropio * dot(g, g);
-            if (e < mejorC) { mejorC = e; elegidoC = colores[i]; }
-          }
-          gl_FragColor = vec4(elegidoC, 1.0);
-          return;
-        }
-
-        // 1. El material: la rampa con algún escalón más cerca del color propio, sin luz (la luminosidad pesa poco).
-        int rampa = 0;
+        // El tono propio, con el croma que tendría a la luz que recibe el píxel.
+        vec2 tono = propio.yz * (lab.x / max(propio.x, 1e-3));
+        vec3 t = lab;
+        t.x += (bayer(gl_FragCoord.xy - origen) - 0.5) * tramado * 0.1;
+        vec3 elegido = colores[0];
         float mejor = 1e9;
-        for (int r = 0; r < RAMPAS; r++) {
-          for (int k = 0; k < PASOS; k++) {
-            vec3 d = labs[r * PASOS + k] - propio;
-            d.x *= pesoLuz;
-            vec2 h = labs[r * PASOS + k].yz - lab.yz;
-            float e = dot(d, d) + pesoIluminado * dot(h, h);
-            if (e < mejor) { mejor = e; rampa = r; }
-          }
+        for (int i = 0; i < RAMPAS * PASOS; i++) {
+          vec3 d = labs[i] - t;
+          d.x *= 1.4; // la luminosidad pesa algo más: si no, las sombras se aclaran
+          vec2 g = labs[i].yz - tono;
+          float e = dot(d, d) + pesoPropio * dot(g, g);
+          if (e < mejor) { mejor = e; elegido = colores[i]; }
         }
-
-        // 2. La luz: los dos escalones que la rodean y, solo cerca de la mitad, el tramado.
-        int base = rampa * PASOS;
-        int k = 0;
-        for (int i = 1; i < PASOS; i++) if (lab.x >= labs[base + i].x) k = i;
-        int elegido = k;
-        if (k < PASOS - 1) {
-          float l0 = labs[base + k].x;
-          float l1 = labs[base + k + 1].x;
-          float t = clamp((lab.x - l0) / max(l1 - l0, 1e-4), 0.0, 1.0);
-          float a = 0.5 - tramado;
-          float b = 0.5 + tramado;
-          float mezcla = t <= a ? 0.0 : t >= b ? 1.0 : (t - a) / max(b - a, 1e-4);
-          if (mezcla > bayer(gl_FragCoord.xy - origen)) elegido = k + 1;
-        }
-        gl_FragColor = vec4(colores[base + elegido], 1.0);
+        gl_FragColor = vec4(elegido, 1.0);
       }
     `,
   };
