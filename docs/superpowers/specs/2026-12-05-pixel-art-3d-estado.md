@@ -1,5 +1,10 @@
 # Pixel art en 3D: estado de la prueba (2026-12-05)
 
+> **Cerrado (2026-12-05):** la prueba pasó a ser el único aspecto del juego (hito `pixel-art`, diseño en
+> `2026-12-05-pixel-art-design.md`). Ya no hay `?pixel` ni los atajos de prueba de abajo, salvo `?rampas=`; los
+> campos `luzPixel`, `vinetaPixel`, `emisivoPixel` e `intensidadPixel` pasaron a `cielo`/`principal`, `vineta`,
+> `emisivo` e `intensidad`. Lo de abajo queda como historia de cómo se llegó a cada número.
+
 Rama `prueba-pixel` (sale de `main`, sin fusionar). Es una **prueba**: solo se activa con `?pixel` en la dirección; sin
 él, el juego se ve exactamente como en `main`. Este documento es para retomarla desde otro ordenador.
 
