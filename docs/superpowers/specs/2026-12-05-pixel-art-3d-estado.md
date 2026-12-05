@@ -78,6 +78,13 @@ el modo pixel no lleva la viñeta de `main`. Se compararon tres palancas (`docs/
 
 Con menos luz ambiente, el resplandor de la grieta de brasa sobre el camino del Cauce salía en bloques naranja planos
 (la luz pesaba más que el tono propio): `pesoPropio` del Cauce pasa de 0,3 a 0,6 (con 1 o más la luz pierde el color).
+Salas con pocas luces (todas las de la Cripta tienen candelabros; las que menos, `combate_01` y `combate_05`, dos; en
+el Cauce, `combate_04` no tiene braseros y varias tienen dos; `docs/previews/oscuridad_salas_*.png`): ninguna queda
+demasiado negra, se lee todo y la sombra se parece a la de `main`. El halo del fuego fatuo sobre el camino de la Cripta
+salía rosa chillón (`cripta_combate_02`): `pesoPropio` de la Cripta pasa de 0,3 a 1 (`oscuridad_fatuo_cripta.png`).
+Junto al altar del Cauce (`evento_02`) el camino sale lavanda tramado; en `main` también es lavanda (la luz del altar
+es morada), así que se deja.
+
 Para comparar: `&luzActual` quita la luz de antes, `&vineta=0` la viñeta y `&vineta=1.5` pone otra oscuridad. Visto
 solo en `<zona>_combate_01`, en captura fija.
 
