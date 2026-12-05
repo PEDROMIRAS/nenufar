@@ -17,8 +17,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { VignetteShader } from 'three/addons/shaders/VignetteShader.js';
+import { crearPixelado, ponerRampas, uniformeAlbedo } from './pixelar';
+import { uniformesViento } from './transparencia';
 import { crearAzar } from '../../core/azar';
 import type { ObjetoSala, Sala, Salida, Tile } from '../../core/sala';
 import type { Direccion, Hd2dJson, ZonaHd2d } from '../../core/types';
@@ -148,6 +148,17 @@ export class Mundo {
   private readonly camara: THREE.PerspectiveCamera;
   private readonly tiltH: ShaderPass;
   private readonly tiltV: ShaderPass;
+  /** El filtro de pixel art (`pixelar.ts`). */
+  private readonly pixelado: ShaderPass;
+  /** Si lo último dibujado fue el fondo de un combate (desenfocado y con las luces quietas). */
+  private enCombate = false;
+  /** El dibujo sin luz, del tamaño del de la escena (de él saca el filtro el tono propio). */
+  private readonly albedo = new THREE.WebGLRenderTarget(1, 1, {
+    minFilter: THREE.NearestFilter,
+    magFilter: THREE.NearestFilter,
+    // Guarda colores lineales: con 8 bits, los casi negros se quedaban sin precisión y el tono propio salía ruidoso.
+    type: THREE.HalfFloatType,
+  });
   private readonly cielo: THREE.HemisphereLight;
   private readonly principal: THREE.DirectionalLight;
   private readonly puntuales: Puntuales;
@@ -163,6 +174,8 @@ export class Mundo {
   /** Vectores de trabajo para proyectar a pantalla y al revés (sin crear nada en el bucle). */
   private readonly pantalla = new THREE.Vector3();
   private readonly rayo = new THREE.Vector3();
+  /** Ancho en píxeles CSS con que se veía la sala al dar tamaño al dibujo (`ajustarTamano`). */
+  private anchoDibujo = 0;
   /** Desenfoque normal del tilt-shift, en fracción de pantalla (depende del tamaño del dibujo). */
   private desenfoqueH = 0;
   private desenfoqueV = 0;
@@ -193,8 +206,10 @@ export class Mundo {
     this.renderer = new THREE.WebGLRenderer({ antialias: false });
     this.renderer.setPixelRatio(1);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // Sombras de borde duro, como el pixel art.
+    this.renderer.shadowMap.type = THREE.BasicShadowMap;
     const el = this.renderer.domElement;
+    el.style.imageRendering = 'pixelated';
     el.id = 'mundo';
     el.setAttribute('aria-hidden', 'true');
     lienzo.before(el);
@@ -218,34 +233,33 @@ export class Mundo {
     this.puntuales = new Puntuales(this.escena, a.sombras);
 
     this.escena.add(this.luzCombate);
+    const vi = a.viento;
+    const uv = uniformesViento;
+    uv.uVientoDir.value.set(vi.direccion[0] ?? 1, vi.direccion[1] ?? 0).normalize();
+    uv.uVientoK.value = vi.onda;
+    uv.uVientoW.value = (Math.PI * 2) / vi.periodo;
+    uv.uVientoPx.value = vi.pixeles;
+    uv.uRafagaPx.value = vi.rafaga.pixeles;
+    uv.uRafagaK.value = vi.rafaga.onda;
+    uv.uRafagaW.value = (Math.PI * 2) / vi.rafaga.periodo;
+    uv.uRafagaUmbral.value = vi.rafaga.umbral;
+    uv.uPixelMundo.value = 1 / TAM;
     const t = a.transparencia;
     uniformesTransparencia.uMargen.value = t.margen;
     uniformesTransparencia.uMaximo.value = t.maximo;
 
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.escena, this.camara));
+    // Desenfoque (solo en el fondo del combate), paleta y pixel art.
     this.tiltH = new ShaderPass(crearDesenfoque(true));
     this.tiltV = new ShaderPass(crearDesenfoque(false));
-    for (const p of [this.tiltH, this.tiltV]) {
-      p.uniforms.centro!.value = new THREE.Vector2();
-      p.uniforms.mitad!.value = new THREE.Vector2();
-      p.uniforms.fuerza!.value = a.bordes.fuerza;
-    }
     this.composer.addPass(this.tiltH);
     this.composer.addPass(this.tiltV);
-    this.composer.addPass(
-      new UnrealBloomPass(
-        new THREE.Vector2(SALA_ANCHO, SALA_ALTO),
-        a.bloom.fuerza,
-        a.bloom.radio,
-        a.bloom.umbral,
-      ),
-    );
-    const vineta = new ShaderPass(VignetteShader);
-    vineta.uniforms.offset!.value = a.vineta.offset;
-    vineta.uniforms.darkness!.value = a.vineta.oscuridad;
-    this.composer.addPass(vineta);
     this.composer.addPass(new OutputPass());
+    this.pixelado = new ShaderPass(crearPixelado(a.pixel));
+    this.pixelado.uniforms.tAlbedo!.value = this.albedo.texture;
+    this.pixelado.uniforms.vinetaOffset!.value = a.vineta.offset;
+    this.composer.addPass(this.pixelado);
 
     // Va después del listener de prepararPantalla: el canvas 2D ya tiene su tamaño nuevo.
     alRedimensionar(() => this.ajustarTamano());
@@ -253,12 +267,26 @@ export class Mundo {
   }
 
   /**
-   * Toda la ventana, a la resolución de la pantalla con un tope. La cámara se calcula para el rectángulo de la
-   * sala (`rectSala`) y el encuadre se ensancha hasta los bordes con `setViewOffset`; `encuadrar` lo repite en
-   * cada fotograma, porque en el mapa en vertical sigue a la heroína.
+   * Toda la ventana, a 32 píxeles de dibujo por casilla. La cámara se calcula para el rectángulo de la sala
+   * (`rectSala`) y el encuadre se ensancha hasta los bordes con `setViewOffset`; `encuadrar` lo repite en cada
+   * fotograma, porque en el mapa en vertical sigue a la heroína.
    */
   private encuadrar(): void {
-    const { x, y, ancho, alto } = rectSala();
+    const r = rectSala();
+    const { ancho, alto } = r;
+    // En vertical, la sala se ve mucho más grande en el combate y la portada (cubren la ventana) que en el mapa: el
+    // dibujo cambia de tamaño para seguir a 32 píxeles por casilla.
+    if (ancho !== this.anchoDibujo) {
+      this.ajustarTamano();
+      return;
+    }
+    // La sala se corre de píxel en píxel del dibujo (si no, al seguir a la heroína en vertical, todo tiembla), y la
+    // trama y la viñeta van pegadas a ella (si no, resbalarían sobre el dibujo y centellearía).
+    const d = SALA_ANCHO / ancho;
+    const x = Math.round(r.x * d) / d;
+    const y = Math.round(r.y * d) / d;
+    this.pixelado.uniforms.origen!.value.set(Math.round(x * d), -Math.round(y * d));
+    this.pixelado.uniforms.sala!.value.set(x * d, y * d, this.renderer.domElement.height);
     this.camara.setViewOffset(ancho, alto, -x, -y, innerWidth, innerHeight);
     const s = this.sala2d;
     s.x = x;
@@ -273,16 +301,20 @@ export class Mundo {
   }
 
   private ajustarTamano(): void {
-    const densidad = Math.min(window.devicePixelRatio || 1, this.a.resolucionMaxima);
+    // Un píxel del dibujo es un píxel de la sala (32 por casilla).
+    this.anchoDibujo = rectSala().ancho;
+    const densidad = SALA_ANCHO / this.anchoDibujo;
     const w = Math.round(innerWidth * densidad);
     const h = Math.round(innerHeight * densidad);
     this.renderer.setSize(w, h, false);
     this.renderer.domElement.style.width = `${innerWidth}px`;
     this.renderer.domElement.style.height = `${innerHeight}px`;
     this.composer.setSize(w, h);
+    this.albedo.setSize(w, h);
     this.encuadrar();
-    this.desenfoqueH = this.a.desenfoque / w;
-    this.desenfoqueV = this.a.desenfoque / h;
+    // El desenfoque, en píxeles de la ventana (el dibujo es más pequeño que ella).
+    this.desenfoqueH = this.a.desenfoque / innerWidth;
+    this.desenfoqueV = this.a.desenfoque / innerHeight;
   }
 
   /** Luces y materiales de una zona. Se llama al entrar en su mapa. */
@@ -293,6 +325,11 @@ export class Mundo {
     tam: number,
   ): void {
     this.vaciar();
+    const u = this.pixelado.uniforms;
+    ponerRampas(u, aspecto.rampas, this.a.rampasComunes);
+    u.brillo!.value = aspecto.brillo;
+    u.pesoPropio!.value = aspecto.pesoPropio;
+    u.vineta!.value = aspecto.vineta ?? 0;
     this.escena.background = new THREE.Color(aspecto.fondo);
     this.escena.fog = aspecto.niebla ? new THREE.FogExp2(aspecto.fondo, aspecto.niebla) : null;
     this.cielo.color.set(aspecto.cielo.arriba);
@@ -750,7 +787,8 @@ export class Mundo {
     direccion: Direccion,
     tiempo: number,
   ): void {
-    actores.colocarActor(a, x, y, animacion, direccion, tiempo);
+    // Los sprites van de píxel en píxel del juego (la posición interpolada tiene decimales).
+    actores.colocarActor(a, Math.round(x), Math.round(y), animacion, direccion, tiempo);
   }
 
   /**
@@ -792,7 +830,7 @@ export class Mundo {
     this.luzCombate.intensity = 0;
     this.camara.position.set(this.camaraX, this.camaraY, this.camaraZ);
 
-    // La franja enfocada y el hueco de transparencia siguen a la heroína.
+    // El hueco de transparencia sigue a la heroína.
     const u = uniformesTransparencia;
     u.uHeroe.value.set(x / TAM, 0, y / TAM);
     this.pantalla.set(x / TAM, 0.5, y / TAM).project(this.camara);
@@ -801,8 +839,8 @@ export class Mundo {
       ((this.pantalla.x + 1) / 2) * lienzo.width,
       ((this.pantalla.y + 1) / 2) * lienzo.height,
     );
-    this.enfocarBordes(v);
-    this.composer.render();
+    this.modoCombate(false);
+    this.renderizar();
   }
 
   /**
@@ -855,6 +893,19 @@ export class Mundo {
     // Nada se vuelve transparente: el hueco se va fuera de la pantalla.
     uniformesTransparencia.uHeroePx.value.set(-1e5, -1e5);
     this.enfocar(this.a.combate.foco, this.a.combate.desenfoque);
+    this.renderizar();
+  }
+
+  /** El fotograma: antes, el dibujo sin luz (sin rehacer las sombras), que usa el filtro de pixel art. */
+  private renderizar(): void {
+    const sombras = this.renderer.shadowMap.autoUpdate;
+    this.renderer.shadowMap.autoUpdate = false;
+    uniformeAlbedo.uAlbedo.value = 1;
+    this.renderer.setRenderTarget(this.albedo);
+    this.renderer.render(this.escena, this.camara);
+    this.renderer.setRenderTarget(null);
+    uniformeAlbedo.uAlbedo.value = 0;
+    this.renderer.shadowMap.autoUpdate = sombras;
     this.composer.render();
   }
 
@@ -865,7 +916,6 @@ export class Mundo {
   private aplicarCalidad(): void {
     if (this.alta === calidadAlta) return;
     this.alta = calidadAlta;
-    this.tiltH.enabled = this.tiltV.enabled = calidadAlta;
     this.principal.castShadow = calidadAlta;
     // En baja, sin relieve en los sprites ni en el suelo (todas las salas montadas y la heroína).
     if (this.heroe) ponerRelieve(this.heroe.malla.material, calidadAlta);
@@ -881,54 +931,31 @@ export class Mundo {
 
   /** Lo que se mueve solo: tiles animados, agua y luces que parpadean. */
   private animar(v: VistaSala, tiempo: number): void {
+    uniformesViento.uVientoT.value = tiempo;
     const z = this.zona;
     if (z) for (const p of v.piezas.values()) pintarPieza(p, z.imagenes, z.tam, tiempo);
     v.fuente?.actualizar(tiempo);
     for (const actualizar of v.animados.values()) actualizar(tiempo);
     for (let i = 0; i < v.ambiente.length; i++) v.ambiente[i]!(tiempo);
     v.hundidos?.actualizar(tiempo);
-    this.puntuales.animar(v.luces, tiempo);
+    // En el combate las luces no parpadean: con el desenfoque, el parpadeo movía el tramado de zonas grandes (cambiaba
+    // un 5-14 % del fondo en cada fotograma; quietas, un 0-2 %).
+    this.puntuales.animar(v.luces, this.enCombate ? 0 : tiempo);
+  }
+
+  /** El mapa y la portada, nítidos; el fondo del combate, desenfocado (en calidad alta) y con las luces quietas. */
+  private modoCombate(combate: boolean): void {
+    this.enCombate = combate;
+    this.tiltH.enabled = this.tiltV.enabled = combate && calidadAlta;
   }
 
   /** Franja enfocada del tilt-shift (0 abajo, 1 arriba) y cuántas veces el desenfoque normal. */
   private enfocar(franja: number, veces: number): void {
+    this.modoCombate(true);
     this.tiltH.uniforms.r!.value = franja;
     this.tiltV.uniforms.r!.value = franja;
     this.tiltH.uniforms.px!.value = this.desenfoqueH * veces;
     this.tiltV.uniforms.px!.value = this.desenfoqueV * veces;
-    this.tiltH.uniforms.bordes!.value = this.tiltV.uniforms.bordes!.value = 0;
-  }
-
-  /**
-   * Desenfoque del mapa: la zona jugable (el suelo de dentro de los muros, hasta la altura de los monstruos) se
-   * ve nítida y solo se emborronan los árboles o muros de alrededor.
-   */
-  private enfocarBordes(v: VistaSala): void {
-    const { muro, alto } = this.a.bordes;
-    const { ancho, alto: largo } = v.sala;
-    this.camara.updateMatrixWorld();
-    let x0 = Infinity;
-    let x1 = -Infinity;
-    let y0 = Infinity;
-    let y1 = -Infinity;
-    for (const x of [muro, ancho - muro]) {
-      for (const z of [muro, largo - muro]) {
-        for (const y of [0, alto]) {
-          this.pantalla.set(x, y, z).project(this.camara);
-          x0 = Math.min(x0, this.pantalla.x);
-          x1 = Math.max(x1, this.pantalla.x);
-          y0 = Math.min(y0, this.pantalla.y);
-          y1 = Math.max(y1, this.pantalla.y);
-        }
-      }
-    }
-    for (const p of [this.tiltH, this.tiltV]) {
-      p.uniforms.centro!.value.set((x0 + x1) / 4 + 0.5, (y0 + y1) / 4 + 0.5);
-      p.uniforms.mitad!.value.set((x1 - x0) / 4, (y1 - y0) / 4);
-      p.uniforms.bordes!.value = 1;
-    }
-    this.tiltH.uniforms.px!.value = this.desenfoqueH;
-    this.tiltV.uniforms.px!.value = this.desenfoqueV;
   }
 
   /** Cambia la sala que se ve: su grupo, la cámara centrada en ella y sus luces. */

@@ -70,7 +70,7 @@ export function crearFuente(
     side: THREE.DoubleSide,
   });
   const texAgua = cargar('agua', 3, 2);
-  // Sin luz propia: el agua brilla siempre (el bloom la recoge) y no pide una luz más a la sala.
+  // Sin luz propia: el agua brilla siempre y no pide una luz más a la sala.
   const agua = new THREE.MeshBasicMaterial({ map: texAgua });
   const rx = a.radioX;
   const rz = a.radioZ;

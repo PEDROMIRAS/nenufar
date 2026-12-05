@@ -3,6 +3,7 @@ import type { Tile } from '../../core/sala';
 import type { MaterialesBosque } from './borde';
 import type { ArcoHd2d } from '../../core/types';
 import { materialRuido, paleta } from './texturas';
+import { conViento } from './transparencia';
 
 /**
  * Modelo con relieve para el objeto cuyo tile de abajo es `t`, con los colores sacados de su propio sprite,
@@ -63,7 +64,7 @@ export function crearModelo(
     case 'pino_inf': {
       if (!bosque) return null;
       // Conos apilados con los verdes del pino.
-      const agujas = materialRuido(colores(3, verde), [0.3, 0.45, 0.25], azar);
+      const agujas = conViento(materialRuido(colores(3, verde), [0.3, 0.45, 0.25], azar));
       poner(troncoGeo(), bosque.tronco, 0, 0, 0, [0.08, 0.5, 0.08]);
       [
         [0.42, 0.62, 0.3],
@@ -83,7 +84,9 @@ export function crearModelo(
     case 'arbusto': {
       // Bolas pequeñas con los verdes del arbusto y alguna de sus flores.
       const [flor = 0xe08aa8] = colores(1, rosa);
-      const hojas = materialRuido([...colores(3, verde), flor], [0.4, 0.33, 0.17, 0.1], azar);
+      const hojas = conViento(
+        materialRuido([...colores(3, verde), flor], [0.4, 0.33, 0.17, 0.1], azar),
+      );
       for (let k = 0; k < 4; k++) {
         const a = (k / 4) * Math.PI * 2 + azar();
         const r = 0.2 + azar() * 0.09;
@@ -209,7 +212,7 @@ export function crearModelo(
       break;
     }
     case 'candelabro': {
-      // Pie, brazo y tres velas con su llama, que brilla (el bloom la recoge).
+      // Pie, brazo y tres velas con su llama, que brilla.
       const [metal = 0xe2b448] = colores(1, calido);
       const oro = materialRuido([metal, 0xa0782c], [0.7, 0.3], azar);
       poner(new THREE.CylinderGeometry(0.03, 0.12, 0.7, 6), oro, 0, 0.35, 0, [1, 1, 1], 0);

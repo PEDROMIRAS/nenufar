@@ -6,13 +6,21 @@
   },
   "exterior": { "x": 8, "arriba": 6, "abajo": 4 },
   "inclinacionSprites": 0.5,
-  "resolucionMaxima": 2,
   "desenfoque": 2.4,
   "combate": { "desenfoque": 3, "foco": 0.5 },
   "relieve": { "radio": 5, "detalle": 0.35, "fuerza": 2.5, "escala": 1.5, "suelo": 0.6 },
-  "bordes": { "muro": 1, "alto": 1, "fuerza": 6 },
-  "bloom": { "fuerza": 0.55, "radio": 0.5, "umbral": 0.72 },
-  "vineta": { "offset": 1.0, "oscuridad": 1.15 },
+  "rampasComunes": [
+    ["#0c2a5a","#0f4482","#1263ac","#1388d6","#29abec","#53c5ed","#7ddaf0","#a5eaf3"]
+  ],
+  "viento": {
+    "direccion": [1, 0.25],
+    "onda": 0.35,
+    "periodo": 3,
+    "pixeles": 1,
+    "rafaga": { "pixeles": 1, "periodo": 12, "onda": 0.08, "umbral": 0.6 }
+  },
+  "vineta": { "offset": 1.0 },
+  "pixel": { "tramado": 0.015, "pesoLuz": 1.4 },
   "sombras": { "principal": 1024, "puntual": 512 },
   "transparencia": { "radio": 1.3, "margen": 0.3, "maximo": 0.8 },
   "fuente": { "centroZ": 0.15, "radioX": 1.4, "radioZ": 1.1, "gotas": 40, "vidaGota": 0.55 },
@@ -65,7 +73,7 @@
     },
     "hoguera": {
       "color": "#ff9a4a",
-      "intensidad": 20,
+      "intensidad": 8,
       "alcance": 8,
       "alto": 0.55,
       "parpadeo": 0.18,
@@ -142,6 +150,9 @@
   },
   "zonas": {
     "bosque": {
+      "brillo": 1.3,
+      "pesoPropio": 0.3,
+      "rampas": [["#152211","#2e4620","#4c6d2c","#709636","#9bbc43","#b7c46e","#cdcf96","#ddddbb"],["#0e0e10","#27282f","#3f434e","#575f6e","#707d8c","#8f9ba4","#afb7bc","#ced3d5"],["#0b0f13","#1e2d38","#2f505f","#3d7988","#4ea7ae","#77bcb9","#9fcbc4","#c5ddd6"],["#321f20","#553431","#794d41","#a0694f","#b68e6d","#c5af93","#d5ccb7","#e7e5d9"],["#0f130b","#2c381e","#4e5f2f","#77883d","#a4ae4e","#bcbc77","#cbcb9f","#ddddc5"],["#0e1c0d","#21411b","#396926","#57942e","#7eba3a","#a2c662","#bfcf8c","#d6dbb3"],["#0a140d","#1b3b1f","#296529","#3e9134","#5dba42","#8cc56f","#b3d19a","#d4e0c2"],["#15090f","#3e1826","#6b2336","#9a2a3a","#c6363a","#cd7066","#d7a294","#e3cbbf"],["#25140e","#52301a","#835421","#b88325","#d8b33e","#dccf74","#e3e3a5","#eeeed2"],["#0f0e1a","#262041","#402f6a","#603c95","#8750b9","#ab7dc5","#c9a6d3","#e1cee4"]],
       "fondo": "#0b120e",
       "modelos": true,
       "niebla": 0.012,
@@ -173,6 +184,9 @@
       }
     },
     "ruinas": {
+      "brillo": 1.1,
+      "pesoPropio": 0.08,
+      "rampas": [["#120f0c","#352a21","#594935","#7e6b46","#a2905a","#b4ab80","#c6c4a5","#dadac8"],["#2b422d","#325131","#3d6036","#496f3b","#597d42","#6a874c","#7b9057","#8b9863"],["#54774d","#608651","#6f9655","#81a758","#94ae65","#a3b276","#b0b686","#baba95"],["#130c0c","#37201f","#5d3830","#86553f","#ac7751","#ba9d79","#cabca0","#dcd8c6"],["#100b09","#2b1f18","#473526","#634d33","#7e6642","#988151","#ac9a66","#bab082"],["#191210","#3b2b23","#5e4734","#836843","#a68d55","#b5aa7a","#c5c39e","#d7d7c1"],["#0a140d","#1b3b1f","#296529","#3e9134","#5dba42","#8cc56f","#b3d19a","#d4e0c2"],["#15090f","#3e1826","#6b2336","#9a2a3a","#c6363a","#cd7066","#d7a294","#e3cbbf"],["#25140e","#52301a","#835421","#b88325","#d8b33e","#dccf74","#e3e3a5","#eeeed2"],["#0f0e1a","#262041","#402f6a","#603c95","#8750b9","#ab7dc5","#c9a6d3","#e1cee4"]],
       "fondo": "#121410",
       "modelos": true,
       "niebla": 0.012,
@@ -195,12 +209,16 @@
       }
     },
     "cripta": {
+      "vineta": 1.15,
+      "brillo": 1.3,
+      "pesoPropio": 1,
+      "rampas": [["#070512","#100c23","#1a1433","#291d41","#3a2a4c","#4a3459","#5a4066","#6a4c72"],["#231657","#342972","#494188","#685d9a","#8c85a0","#a8a0b3","#c1bac7","#d8d4db"],["#070411","#0a0818","#100d1f","#171325","#201a2a","#281f31","#302537","#382b3d"],["#060410","#0c091b","#151023","#1e182b","#292330","#332a38","#3d3240","#463948"],["#7a4939","#9b603f","#bd7e44","#cd9f5a","#d6bc78","#dbd099","#e2e0b8","#ececd5"],["#100722","#2c0f4d","#531679","#851ca6","#c124d1","#de4ad7","#e477cf","#eba3d3"],["#0a140d","#1b3b1f","#296529","#3e9134","#5dba42","#8cc56f","#b3d19a","#d4e0c2"],["#15090f","#3e1826","#6b2336","#9a2a3a","#c6363a","#cd7066","#d7a294","#e3cbbf"],["#25140e","#52301a","#835421","#b88325","#d8b33e","#dccf74","#e3e3a5","#eeeed2"],["#0f0e1a","#262041","#402f6a","#603c95","#8750b9","#ab7dc5","#c9a6d3","#e1cee4"]],
       "fondo": "#07060b",
       "modelos": true,
       "niebla": 0.012,
       "ambiente": { "tipo": "fuego_fatuo", "min": 1, "max": 2, "distancia": 3, "conLuces": true },
-      "cielo": { "arriba": "#8f7ad0", "abajo": "#2a2238", "intensidad": 3.2 },
-      "principal": { "color": "#c9b8ff", "intensidad": 2.2 },
+      "cielo": { "arriba": "#8f7ad0", "abajo": "#2a2238", "intensidad": 1.4 },
+      "principal": { "color": "#c9b8ff", "intensidad": 1.0 },
       "borde": {
         "tipo": "sillares",
         "alto": 1.15,
@@ -217,12 +235,16 @@
       }
     },
     "cauce": {
+      "vineta": 1.15,
+      "brillo": 1.3,
+      "pesoPropio": 0.6,
+      "rampas": [["#0e0708","#1b0e13","#291622","#351f30","#40293e","#4c3346","#573d4e","#614855"],["#15090b","#391d2c","#5b3252","#7a4a7b","#8e6498","#aa87ad","#c2a9c0","#d8cbd5"],["#1d0710","#400c19","#670d14","#92150a","#b8370c","#d2671a","#db9839","#d8bb64"],["#0e0708","#241214","#391e1f","#4d312c","#60483b","#725d4a","#84735a","#94886b"],["#15090b","#3a1c1f","#5d3231","#805144","#a27b5a","#b49e80","#c6bca5","#dad7c8"],["#d86848","#e57e49","#f0974a","#fab24d","#fbca5a","#f3db6f","#ede682","#e8e894"],["#0a140d","#1b3b1f","#296529","#3e9134","#5dba42","#8cc56f","#b3d19a","#d4e0c2"],["#15090f","#3e1826","#6b2336","#9a2a3a","#c6363a","#cd7066","#d7a294","#e3cbbf"],["#25140e","#52301a","#835421","#b88325","#d8b33e","#dccf74","#e3e3a5","#eeeed2"],["#0f0e1a","#262041","#402f6a","#603c95","#8750b9","#ab7dc5","#c9a6d3","#e1cee4"]],
       "fondo": "#0a0508",
       "modelos": false,
       "niebla": 0.012,
       "ambiente": { "tipo": "grieta", "min": 1, "max": 2, "distancia": 3, "conLuces": true },
-      "cielo": { "arriba": "#8a7498", "abajo": "#2a1c22", "intensidad": 3.0 },
-      "principal": { "color": "#ffb888", "intensidad": 2.2 },
+      "cielo": { "arriba": "#8a7498", "abajo": "#2a1c22", "intensidad": 1.6 },
+      "principal": { "color": "#ffb888", "intensidad": 1.2 },
       "borde": {
         "tipo": "sillares",
         "alto": 1.1,
@@ -235,7 +257,8 @@
         "fondo": 0.8,
         "orilla": 1,
         "colorFondo": "#7a1c06",
-        "brillo": 0.9
+        "brillo": 0.9,
+        "emisivo": 0.3
       }
     }
   }

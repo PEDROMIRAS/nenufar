@@ -44,6 +44,31 @@ export interface Atajos {
   hoguera: boolean;
   /** ?trampa: toda zona tiene el tesoro trampa y la partida empieza dentro de su sala. */
   trampa: boolean;
+  /**
+   * ?rampas=…: la paleta de todas las zonas, para comparar variantes sin tocar `hd2d.json` (base64 de un JSON de
+   * 10 rampas de 8 colores «#rrggbb», como lo saca `tools/pixel/variantes.cjs`); si no tiene esa forma, nada.
+   */
+  rampas: string[][] | null;
+}
+
+/** El JSON en base64 de 10 rampas de 8 colores «#rrggbb», o null si no lo es. */
+function leerRampas(texto: string | null): string[][] | null {
+  if (!texto) return null;
+  try {
+    const r: unknown = JSON.parse(atob(texto));
+    const bien =
+      Array.isArray(r) &&
+      r.length === 10 &&
+      r.every(
+        (x) =>
+          Array.isArray(x) &&
+          x.length === 8 &&
+          x.every((c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)),
+      );
+    return bien ? (r as string[][]) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Lee los atajos de `search` (`location.search`); con `dev` falso, solo la semilla. `zonas` es cuántas hay. */
@@ -84,5 +109,6 @@ export function leerAtajos(search: string, dev: boolean, zonas: number): Atajos 
     descanso: si('descanso') || si('hoguera'),
     hoguera: si('hoguera'),
     trampa: si('trampa'),
+    rampas: leerRampas(texto('rampas')),
   };
 }

@@ -23,7 +23,20 @@ describe('atajos de la URL', () => {
       descanso: false,
       hoguera: false,
       trampa: false,
+      rampas: null,
     });
+  });
+
+  test('rampas: 10 de 8 colores en base64; si no, nada', () => {
+    const rampas = Array.from({ length: 10 }, (_, i) =>
+      Array.from({ length: 8 }, (_, k) => `#${(i * 8 + k).toString(16).padStart(2, '0')}fbfe`),
+    );
+    const b64 = btoa(JSON.stringify(rampas));
+    expect(leerAtajos(`?rampas=${b64}`, true, 4).rampas).toEqual(rampas);
+    expect(leerAtajos(`?rampas=${b64}`, false, 4).rampas).toBeNull();
+    const nueve = btoa(JSON.stringify(rampas.slice(1)));
+    for (const malo of [nueve, 'no-es-base64', btoa('[1,2]')])
+      expect(leerAtajos(`?rampas=${malo}`, true, 4).rampas).toBeNull();
   });
 
   test('fuera de desarrollo solo cuenta la semilla', () => {

@@ -86,6 +86,11 @@ export function crearHundidos(
       specular: new THREE.Color(a.brillo, a.brillo, a.brillo),
     }),
   );
+  // La lava brilla por sí misma: con la luz de la sala sola se apagaba en pardo.
+  if (a.emisivo) {
+    lamina.material.emissiveMap = tex;
+    lamina.material.emissive.setScalar(a.emisivo);
+  }
   lamina.position.y = -a.nivel;
   const fondo = new THREE.Mesh(
     new THREE.PlaneGeometry(ancho / tam, alto / tam),

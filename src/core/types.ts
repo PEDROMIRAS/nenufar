@@ -489,6 +489,8 @@ export interface HundidoHd2d {
   colorFondo: string;
   /** Brillo especular de la lámina (0 = mate). */
   brillo: number;
+  /** Cuánto brilla la lámina por sí misma (la lava: con la luz de la sala sola, se apagaba en pardo). */
+  emisivo?: number;
 }
 
 /** Arco de piedra (o de troncos) de cada salida abierta: alto, grosor de los postes y del dintel, y el aro de fuego de encima si lo lleva. */
@@ -504,6 +506,21 @@ export interface ZonaHd2d {
   fondo: string;
   /** Si los objetos que tienen modelo 3D (columnas, pilares, candelabros…) lo usan; si no, son sprites de pie con su dibujo. */
   modelos: boolean;
+  /**
+   * La paleta: 10 rampas de 8 colores (de oscuro a claro); cada píxel toma el color de la paleta más cercano al que
+   * tiene iluminado, sin alejarse mucho de su tono propio (ver `pesoPropio`).
+   */
+  rampas: string[][];
+  /**
+   * Cuánto se protege el tono propio (sin luz) al elegir color: más, menos saltos de material y menos color de la luz
+   * (en la Cripta y el Cauce, el halo del fuego fatuo y el de la grieta de brasa salían en rosa o en bloques naranja);
+   * menos, más color de la luz (las Ruinas son grises y lo cálido lo pone la luz).
+   */
+  pesoPropio: number;
+  /** Cuánto se aclara la sala antes de llevarla a la paleta. */
+  brillo: number;
+  /** Oscuridad de la viñeta, pegada a la sala (sin el campo, sin viñeta). */
+  vineta?: number;
   cielo: { arriba: string; abajo: string; intensidad: number };
   /** Luz principal (direccional, con sombras), desde arriba a la izquierda y del lado de la cámara. */
   principal: { color: string; intensidad: number };
@@ -527,8 +544,30 @@ export interface ZonaHd2d {
   arco: ArcoHd2d;
 }
 
-/** `src/data/hd2d.json`: el aspecto HD-2D del mapa. */
+/** `src/data/hd2d.json`: el aspecto 3D del mapa, la portada y el fondo del combate, dibujado en pixel art. */
 export interface Hd2dJson {
+  /**
+   * Rampas que se añaden a las 10 de cada zona (el agua de la fuente, que sale en todas y en casi ninguna paleta hay
+   * azul).
+   */
+  rampasComunes: string[][];
+  /**
+   * El filtro de pixel art: cuánto mueve el tramado la luminosidad (OKLab) antes de elegir color (0 = sin tramado) y
+   * cuánto pesa la luminosidad frente al tono (más de 1: si no, las sombras se aclaran).
+   */
+  pixel: { tramado: number; pesoLuz: number };
+  /**
+   * Viento en las hojas. Una onda de `onda` radianes por casilla que va y vuelve en `periodo` segundos y corre cada
+   * grumo `pixeles` del dibujo; una ráfaga de otros `pixeles`, cada `periodo` segundos.
+   */
+  viento: {
+    direccion: number[];
+    onda: number;
+    periodo: number;
+    pixeles: number;
+    /** `umbral`: desde dónde de la subida de cada ráfaga empieza a empujar (0-1). */
+    rafaga: { pixeles: number; periodo: number; onda: number; umbral: number };
+  };
   /**
    * Objetos de sprite que se dibujan sin iluminar, con su color tal cual: los que dan luz (la llama del brasero
    * salía saturada en amarillo y, oscurecida en el fondo del combate, verde).
@@ -540,18 +579,14 @@ export interface Hd2dJson {
   exterior: { x: number; arriba: number; abajo: number };
   /** Fracción de la inclinación de la cámara que se echan atrás los sprites (1 = de cara; menos, para no meterse en los muros). */
   inclinacionSprites: number;
-  /** Píxeles de dibujo por píxel CSS, como mucho (en móviles con mucha densidad, el posprocesado sale caro). */
-  resolucionMaxima: number;
-  /** Desenfoque base, en píxeles, del mapa (fuera de la zona jugable) y del fondo del combate (tilt-shift). */
+  /** Desenfoque base del fondo del combate (tilt-shift), en píxeles de la ventana. */
   desenfoque: number;
   /** Fondo del combate: cuántas veces el desenfoque normal y dónde queda la franja enfocada (0 abajo, 1 arriba). */
   combate: { desenfoque: number; foco: number };
   /** Relieve de los sprites (mapa de normales sacado del pixel art) y del suelo (bump con su propio dibujo). */
   relieve?: { radio: number; detalle: number; fuerza: number; escala: number; suelo: number };
-  /** Desenfoque del mapa: casillas de muro que rodean la zona nítida, altura hasta la que se ve nítida (monstruos) y cuánto crece fuera. */
-  bordes: { muro: number; alto: number; fuerza: number };
-  bloom: { fuerza: number; radio: number; umbral: number };
-  vineta: { offset: number; oscuridad: number };
+  /** Cuánto se extiende la viñeta de cada zona (`vineta` de la zona) desde el centro de la sala. */
+  vineta: { offset: number };
   /** Lado de los mapas de sombras de la luz principal y de las puntuales. */
   sombras: { principal: number; puntual: number };
   /** Lo que queda entre la cámara y la heroína se vuelve transparente: radio en casillas alrededor de ella, casillas por delante desde las que empieza y opacidad que se quita como mucho. */

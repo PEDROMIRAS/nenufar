@@ -1,10 +1,6 @@
-import type { Vector2 } from 'three';
-
 /**
- * Desenfoque de dos pasadas (horizontal y vertical, 9 muestras) con dos modos:
- * - `bordes` 0: tilt-shift, más desenfoque cuanto más lejos de la línea `r` (el del fondo del combate);
- * - `bordes` 1: nada dentro del rectángulo (`centro`, `mitad`, en coordenadas de pantalla 0 a 1) y cada vez
- *   más fuera de él, `fuerza` veces la distancia (el del mapa: solo se emborrona lo de alrededor de la sala).
+ * Desenfoque tilt-shift de dos pasadas (horizontal y vertical, 9 muestras) para el fondo del combate: más cuanto más
+ * lejos de la línea `r` (0 abajo, 1 arriba), `px` por unidad de distancia.
  */
 export function crearDesenfoque(horizontal: boolean): {
   name: string;
@@ -12,10 +8,6 @@ export function crearDesenfoque(horizontal: boolean): {
     tDiffuse: { value: unknown };
     px: { value: number };
     r: { value: number };
-    bordes: { value: number };
-    centro: { value: Vector2 | null };
-    mitad: { value: Vector2 | null };
-    fuerza: { value: number };
   };
   vertexShader: string;
   fragmentShader: string;
@@ -27,10 +19,6 @@ export function crearDesenfoque(horizontal: boolean): {
       tDiffuse: { value: null },
       px: { value: 0 },
       r: { value: 0.5 },
-      bordes: { value: 0 },
-      centro: { value: null },
-      mitad: { value: null },
-      fuerza: { value: 1 },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -42,16 +30,9 @@ export function crearDesenfoque(horizontal: boolean): {
       uniform sampler2D tDiffuse;
       uniform float px;
       uniform float r;
-      uniform float bordes;
-      uniform vec2 centro;
-      uniform vec2 mitad;
-      uniform float fuerza;
       varying vec2 vUv;
       void main() {
-        float tilt = abs( r - vUv.y );
-        float fuera = length( max( abs( vUv - centro ) - mitad, 0.0 ) ) * fuerza;
-        float paso = px * mix( tilt, fuera, bordes );
-        vec2 d = ${dir} * paso;
+        vec2 d = ${dir} * px * abs( r - vUv.y );
         vec4 sum = vec4( 0.0 );
         sum += texture2D( tDiffuse, vUv - 4.0 * d ) * 0.051;
         sum += texture2D( tDiffuse, vUv - 3.0 * d ) * 0.0918;

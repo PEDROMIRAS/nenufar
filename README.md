@@ -1,6 +1,6 @@
 # Nenúfar
 
-**Un dungeon crawler de ranas para el navegador y el móvil.** Pixel art sobre escenarios 3D (al estilo HD-2D de Octopath Traveler), exploración en tiempo real y combates por turnos estilo JRPG. Hecho en TypeScript, sin motor de juego.
+**Un dungeon crawler de ranas para el navegador y el móvil.** Escenarios 3D dibujados como pixel art, exploración en tiempo real y combates por turnos estilo JRPG. Hecho en TypeScript, sin motor de juego.
 
 **[▶ Jugar en el navegador](https://pedromiras.github.io/nenufar/)**
 
@@ -69,7 +69,7 @@ Las pistas en pantalla cambian solas según lo último que hayas usado. El mando
 ## Por dentro
 
 - **Sin motor.** TypeScript `strict` y Vite. Bucle con lógica a 60 Hz fijos y dibujado interpolado; escenas en una pila (el combate se apila sobre el mapa). La interfaz y el combate se dibujan a mano en Canvas 2D.
-- **HD-2D con Three.js.** El mapa, la portada y el fondo del combate son escenas 3D en un canvas WebGL bajo el 2D: sprites de pie, muros y objetos con relieve, agua hundida, sombras, luces que parpadean, tilt-shift, bloom y niebla. Lo que tapa a la heroína se vuelve transparente con un tramado en el shader. Todos los números del aspecto viven en [hd2d.json](src/data/hd2d.json).
+- **3D en pixel art con Three.js.** El mapa, la portada y el fondo del combate son escenas 3D en un canvas WebGL bajo el 2D (sprites de pie, muros y objetos con relieve, agua y lava hundidas, sombras, luces que parpadean, hojas que mueve el viento), dibujadas a 32 píxeles por casilla y llevadas a una paleta cerrada por zona: un filtro elige para cada píxel el color de la paleta más cercano al que tiene iluminado sin alejarse de su tono propio (sacado de una segunda pasada sin luz), con tramado Bayer anclado a la sala para que no centellee al moverse la cámara. Lo que tapa a la heroína se vuelve transparente con un tramado en el shader. Todos los números del aspecto, paletas incluidas, viven en [hd2d.json](src/data/hd2d.json).
 - **Pixel art que recibe luz.** De cada hoja de sprites se saca un mapa de normales, así que la hoguera recorta a las ranas y a los monstruos como un contraluz ([relieve.ts](src/core/relieve.ts)).
 - **Golpes con peso.** Cada golpe tiene un peso (leve, fuerte o máximo) que decide el temblor, la pausa de impacto, el destello, el tamaño del número y la vibración del mando; la cámara del combate se acerca al atacante ([impacto.ts](src/core/impacto.ts)).
 - **Lógica pura y testeada.** `src/core/` no toca el navegador. El combate es una máquina de estados que emite eventos y la escena solo los anima. Unos 650 tests de Vitest cubren generación de zonas, combate, IA, jefes, progresión, guardado, presagios, eventos, el reto del día, el mando y los logros.
