@@ -4,7 +4,8 @@ import { partirTexto } from '../core/texto';
 import { IMPACTO, VERTICAL } from '../data/datos';
 import { anunciar, temblorEfectivo } from '../render/accesibilidad';
 import { PALETA } from '../render/marco';
-import { interfaz, rellenarArea } from '../render/pantalla';
+import { celdaTramado, veloTramado } from '../render/entrada';
+import { area, interfaz, rellenarArea } from '../render/pantalla';
 import { sonar } from '../render/sonido';
 import { escribir, FUENTE_TITULO } from '../render/texto';
 import type { FondoSala } from '../render/mundo/mundo';
@@ -95,9 +96,7 @@ export class EscenaPresentacion implements Escena {
         'center',
       );
     // Viene de la entrada al combate: aparece desde negro.
-    ctx.fillStyle = '#000';
-    ctx.globalAlpha = suave(1 - this.t / IMPACTO.entrada.aparicion);
-    rellenarArea(ctx);
-    ctx.globalAlpha = 1;
+    const negro = suave(1 - this.t / IMPACTO.entrada.aparicion);
+    veloTramado(ctx, negro, celdaTramado(), area.x, area.y, area.ancho, area.alto);
   }
 }

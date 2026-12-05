@@ -233,7 +233,7 @@ export class EscenaMapa implements Escena {
    */
   private preparando = false;
   private prepararAlEmpezar = false;
-  /** Combate que empieza cuando acabe la entrada (destello y franjas), y segundos que lleva la entrada. */
+  /** Combate que empieza cuando acabe la entrada (destello y tramado), y segundos que lleva la entrada. */
   private combateEntrante: (() => void) | null = null;
   /** Si ya sonó el «¡!» o el «?» en este paso (varios grupos pueden ver a la heroína a la vez). */
   private sonadoAlerta = false;
@@ -242,7 +242,7 @@ export class EscenaMapa implements Escena {
   private readonly sonidoPaso: string;
   private polvoPendiente = 0;
   private entrada = 0;
-  private readonly fase: FaseEntrada = { destello: 0, barrido: 0, terminada: false };
+  private readonly fase: FaseEntrada = { destello: 0, negro: 0, terminada: false };
   private pendiente: number | 'portal' | null = null;
   private portalUsado = false;
   /** Segundos que quedan sin poder empezar otro combate. */
@@ -610,7 +610,7 @@ export class EscenaMapa implements Escena {
     if (this.combateEntrante) {
       const fase = faseEntrada(this.entrada, IMPACTO, this.fase);
       fase.destello *= factorDestello(temblorEfectivo());
-      dibujarEntrada(ctx, fase, IMPACTO.entrada.franjas, ventana.ancho, ventana.alto);
+      dibujarEntrada(ctx, fase, ventana.ancho, ventana.alto);
     }
   }
 
@@ -661,7 +661,7 @@ export class EscenaMapa implements Escena {
     }
   }
 
-  /** La entrada al combate (destello, franjas y sonido) y, en negro, el combate; al volver, el mapa sale de negro. */
+  /** La entrada al combate (destello, tramado y sonido) y, en negro, el combate; al volver, el mapa sale de negro. */
   private entrarEnCombate(lanzar: () => void): void {
     this.combateEntrante = lanzar;
     this.entrada = 0;

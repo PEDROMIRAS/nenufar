@@ -2,6 +2,16 @@ import { suave } from '../core/impacto';
 import type { Acciones } from '../core/acciones';
 import type { Escena } from './escena';
 
+/** Dibuja en todo el lienzo (en sus píxeles) un velo negro que va por `negro` (0 = nada, 1 = negro). */
+export type DibujarVelo = (ctx: CanvasRenderingContext2D, negro: number) => void;
+
+/** Por defecto, negro con opacidad (`main.ts` pone el tramado de los fundidos). */
+const veloLiso: DibujarVelo = (ctx, negro) => {
+  ctx.fillStyle = '#000';
+  ctx.globalAlpha = negro;
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+};
+
 /** Pila de escenas: solo la de arriba recibe la entrada y se dibuja (el combate tapa el mapa entero). */
 export class PilaEscenas {
   private readonly escenas: Escena[] = [];
@@ -11,9 +21,12 @@ export class PilaEscenas {
 
   /**
    * `alCambiar` se avisa, antes de entrar, de si la escena de arriba dibuja en coordenadas de la ventana y de si
-   * pide la interfaz alta (ventana vertical).
+   * pide la interfaz alta (ventana vertical). `velo` dibuja el velo de `fundirDesdeNegro`.
    */
-  constructor(private readonly alCambiar: (ventana: boolean, alta: boolean) => void = () => {}) {}
+  constructor(
+    private readonly alCambiar: (ventana: boolean, alta: boolean) => void = () => {},
+    private readonly dibujarVelo: DibujarVelo = veloLiso,
+  ) {}
 
   apilar(escena: Escena): void {
     this.alCambiar(escena.ventana === true, escena.alta === true);
@@ -68,9 +81,7 @@ export class PilaEscenas {
       // Todo el lienzo, sea cual sea la forma de colocar de la escena.
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.fillStyle = '#000';
-      ctx.globalAlpha = suave(this.velo / this.veloTotal);
-      ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      this.dibujarVelo(ctx, suave(this.velo / this.veloTotal));
       ctx.restore();
     }
   }

@@ -30,7 +30,14 @@ import { crearCasilla, crearDeslizador } from './render/deslizador';
 import { Mundo } from './render/mundo/mundo';
 import { crearPortada, type Portada3d } from './render/mundo/portada';
 import { LARGO_NOMBRE, RECT_CAMPO } from './render/nombre';
-import { colocarContexto, esTactil, fijarModo, prepararPantalla } from './render/pantalla';
+import { celdaTramado, veloTramado } from './render/entrada';
+import {
+  colocarContexto,
+  cssPorLogico,
+  esTactil,
+  fijarModo,
+  prepararPantalla,
+} from './render/pantalla';
 import {
   RECT_CALIDAD,
   RECT_EFECTOS,
@@ -83,7 +90,11 @@ async function iniciar(): Promise<void> {
     crearToque(canvas),
   ];
   const acciones = crearAcciones();
-  const pila = new PilaEscenas(fijarModo);
+  // El velo de la vuelta al mapa, tramado como los demás fundidos (en píxeles del lienzo).
+  const pila = new PilaEscenas(fijarModo, (c, negro) => {
+    const celda = (celdaTramado() * cssPorLogico() * c.canvas.width) / innerWidth;
+    veloTramado(c, negro, celda, 0, 0, c.canvas.width, c.canvas.height);
+  });
   await cargarFuente();
   const opciones = await Promise.all(
     Object.values(HEROES).map(async (heroe) => ({

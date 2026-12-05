@@ -56,7 +56,7 @@
     "duracion": 0.65,
     "destello": 0.08,
     "opacidadDestello": 0.45,
-    "franjas": 7,
+    "celda": 2,
     "aparicion": 0.6,
     "salida": 0.25,
     "vibracion": {
