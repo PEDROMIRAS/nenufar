@@ -113,6 +113,16 @@ roja con chispas): es una lámina iluminada (Phong) y en pixel tiene menos luz y
 viva` de `variantes.cjs`: sin ella, el brillo la volvía naranja o la llevaba a la rampa roja de los personajes, rosada).
 Braseros, vetas y hoguera no cambian. Las chispas amarillas de `main` no salen. `docs/previews/pixel_lava_cauce.png`.
 
+**Revisión del resto (2026-12-05)**, `docs/previews/revision_*.png`: el combate del Bosque y las Ruinas con desenfoque y
+los jefes (Guardián, Gólem, Sacerdote; también en vertical) se leen bien y se parecen a `main` (en pixel el Bosque algo
+más claro y verde y las Ruinas algo más amarillas); la calidad baja (mapa de tres zonas y combate) está bien; la portada
+en vertical, bien. **Pendiente:** la fuente sale con el agua cian pálida, casi gris, y la piedra grisácea (en `main`
+azul saturada y brillante; está en las cuatro zonas) y la hoguera de la portada hace una mancha amarilla y blanca más
+grande que en `main`. **Sin ver:** la presentación de los jefes (`?combate` se la salta). **Rendimiento** (móvil vertical
+emulado, 390×844, dpr 3, CPU ×4; este Chrome dibuja a 165 Hz): mapa de la Cripta y combate del Cauce, igual que `main`
+(165 fps, p95 6 ms); sala de descanso del Cauce, 128 fps (p95 12 ms); ningún fotograma de más de 33 ms. La GPU no se
+puede frenar: el coste de dibujar dos veces en un móvil real sigue sin medir.
+
 Para comparar: `&luzActual` quita la luz de antes, `&vineta=0` la viñeta y `&vineta=1.5` pone otra oscuridad. Visto
 solo en `<zona>_combate_01`, en captura fija.
 
