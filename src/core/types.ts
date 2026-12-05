@@ -516,8 +516,10 @@ export interface ZonaHd2d {
   pesoPropio?: number;
   /** PRUEBA (`?pixel`): cuánto se aclara la sala antes de llevarla a la paleta. */
   brillo?: number;
-  /** PRUEBA (`?pixel&luzAntes`): intensidades del cielo y la luz principal que pisan las de la zona en pixel art. */
+  /** PRUEBA (`?pixel`): intensidades del cielo y la luz principal que pisan las de la zona en pixel art. */
   luzPixel?: { cielo: number; principal: number };
+  /** PRUEBA (`?pixel`): oscuridad de la viñeta en pixel art (la de `main` es 1,15); sin ella, sin viñeta. */
+  vinetaPixel?: number;
   cielo: { arriba: string; abajo: string; intensidad: number };
   /** Luz principal (direccional, con sombras), desde arriba a la izquierda y del lado de la cámara. */
   principal: { color: string; intensidad: number };

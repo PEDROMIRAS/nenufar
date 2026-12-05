@@ -24,8 +24,7 @@ Chrome del sistema; para los `.py`, Python con Pillow y NumPy (`python3 -m venv 
 - `node tools/pixel/variantes.cjs <zona>`: imprime variantes de rampas como `{nombre: base64}`; cada base64 va en
   `&rampas=` para verlas sin tocar el JSON. Las variantes se editan en el propio script.
 - `node tools/pixel/aplicar.cjs <zona> '{"5":[290,0.72,{"shift":30}]}'`: escribe esas rampas (índice → `[tono, sat,
-  opciones de P.hueRamp]`) en `src/data/hd2d.json`. Espera `brillo`, `pesoPropio` y `rampas` en ese orden dentro de la
-  zona. Después, `npx prettier --write src/data/hd2d.json`.
+  opciones de P.hueRamp]`) en `src/data/hd2d.json`. Busca el primer `rampas` dentro de la zona. Después, `npx prettier --write src/data/hd2d.json`.
 
 ## Comparar y medir
 

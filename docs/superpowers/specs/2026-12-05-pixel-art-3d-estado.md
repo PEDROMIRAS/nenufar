@@ -8,10 +8,9 @@ Rama `prueba-pixel` (sale de `main`, sin fusionar). Es una **prueba**: solo se a
 - Pasar el arte a **«pixel art moderno, pero programado»** sin dejar la escena 3D de Three.js. Eligió la **opción A**:
   dibujar el 3D a baja resolución (32 px por casilla), con paleta cerrada por zona y tramado (estilo Codixel).
 - Para luz y sombras, la **opción B**: rampas de luz (10 rampas de 8 escalones por zona, de oscuro frío a claro cálido).
-- **Último comentario (2026-12-05), lo siguiente que hay que hacer:** le gusta más el pixelado, pero **echa de menos la
-  sobriedad y la oscuridad que tenían algunas zonas con el aspecto de antes** («esa oscuridad molaba mucho más»). Las
-  rampas afinadas aclararon todo (sobre todo la Cripta y el Cauce). Hay que recuperar esa oscuridad conservando el
-  pixelado. **Falta preguntarle qué zonas** le gustaban oscuras (probablemente la Cripta y el Cauce, quizá el Bosque).
+- **Oscuridad recuperada (2026-12-05, segunda sesión):** Pedro echaba de menos la oscuridad de la Cripta y el Cauce
+  («esa oscuridad molaba mucho más»). Se probaron tres palancas y eligió **luz de antes + viñeta** (ver «Oscuridad»).
+  Bosque y Ruinas, sin cambios.
 
 ## Referencias
 
@@ -64,24 +63,23 @@ Atajos de URL de la prueba (los lee `PRUEBA` en `pixelar.ts`): `pixel`, `tramado
 Capturas: `docs/previews/pixel_cuatro_zonas.png` (antes / después, las cuatro), `pixel_mapa_bosque.png`,
 `rampas_<zona>.png` (las variantes que se compararon), `prueba_pixel_*.png` y `prueba_pixel_viento.gif`.
 
-## Cómo recuperar la oscuridad (siguiente paso, propuesta sin probar)
+## Oscuridad (hecho, 2026-12-05)
 
-Por qué se aclaró: (a) `brillo` 1,3 multiplica el fotograma antes de cuantizar; (b) las rampas empiezan en una
-luminosidad de 0,06 (HSL), así que no hay negros de verdad y las sombras profundas suben al primer escalón; (c) las
-rampas afinadas tiran a claras en los suelos; (d) el 2026-11-20 se aclararon las luces de la Cripta y el Cauce en
-`hd2d.json` (cielo 3,2 / 3,0 y principal 2,2), y el filtro hereda esa luz.
+Se había aclarado porque el 2026-11-20 se subieron las luces de la Cripta y el Cauce y el filtro las hereda, y porque
+el modo pixel no lleva la viñeta de `main`. Se compararon tres palancas (`docs/previews/oscuridad_*.png`):
 
-Palancas, de menos a más trabajo (todas por zona y comparables con la URL antes de tocar el JSON):
+1. **Rampas oscuras** (curva de potencia en las de piedra y suelo, variantes `oscuras` de `variantes.cjs`):
+   **descartada**. El filtro elige el color más cercano, así que la piedra se pasa a las rampas de acento (morado del
+   camino en la Cripta, damero naranja en el Cauce) y apenas oscurece. Bajar solo `brillo` tampoco: lo apaga todo por
+   igual y queda gris.
+2. **Luz de antes** (`luzPixel` por zona: cielo 1,4 / 1,6, principal 1,0 / 1,2): **elegida**.
+3. **Viñeta pixelada** (`vinetaPixel` por zona, 1,15 como `main`; en el filtro, antes de cuantizar, así que baja por
+   los escalones de la paleta): **elegida**.
 
-1. `&brillo=1` o menos en la Cripta y el Cauce (y quizá el Bosque).
-2. Bajar el extremo oscuro de las rampas de material (`light: [0.02, …]`) para que haya casi negros y la sombra se
-   quede negra, y bajar el extremo claro de los suelos.
-3. Con `?pixel`, usar las luces de antes del 2026-11-20 en la Cripta y el Cauce (cielo 1,4 / 1,6, principal 1,0 / 1,2):
-   un campo `pixel` dentro de cada zona de `hd2d.json` que pise esos valores solo en el modo pixel.
-4. Que la cuantización pese más la luminosidad (`d.x *= 1.4` en el sombreador) para que no aclare las sombras.
-
-Método: capturar el aspecto de `main` y el de `?pixel` con cada variante lado a lado (`tools/pixel/comparar.py`) y que
-Pedro elija, como se hizo con las rampas.
+Con menos luz ambiente, el resplandor de la grieta de brasa sobre el camino del Cauce salía en bloques naranja planos
+(la luz pesaba más que el tono propio): `pesoPropio` del Cauce pasa de 0,3 a 0,6 (con 1 o más la luz pierde el color).
+Para comparar: `&luzActual` quita la luz de antes, `&vineta=0` la viñeta y `&vineta=1.5` pone otra oscuridad. Visto
+solo en `<zona>_combate_01`, en captura fija.
 
 ## Qué falta además
 

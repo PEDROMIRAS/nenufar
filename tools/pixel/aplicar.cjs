@@ -8,6 +8,6 @@ const [, , z, cambiosJson] = process.argv;
 let t = fs.readFileSync(ruta, 'utf8');
 const rampas = JSON.parse(t).zonas[z].rampas;
 for (const [i, [h, s, o]] of Object.entries(JSON.parse(cambiosJson))) rampas[i] = R(h, s, o ?? {});
-const re = new RegExp('("' + z + '": \\{\\s*"brillo": [0-9.]+,\\s*"pesoPropio": [0-9.]+,\\s*"rampas": )\\[(?:\\s*\\[[^\\]]*\\],?)*\\s*\\]');
+const re = new RegExp('("' + z + '": \\{[^]*?"rampas": )\\[(?:\\s*\\[[^\\]]*\\],?)*\\s*\\]');
 if (!re.test(t)) throw new Error('no encuentro las rampas de ' + z);
 fs.writeFileSync(ruta, t.replace(re, (m, a) => a + JSON.stringify(rampas)));
