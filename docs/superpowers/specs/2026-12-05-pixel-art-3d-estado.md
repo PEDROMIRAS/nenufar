@@ -89,10 +89,13 @@ es morada), así que se deja.
 color de la zona: en `main` la Cripta es violeta y el Cauce rojizo, en pixel casi gris oscuro; no es la luz (con
 `&luzActual` igual), sino que los escalones oscuros de las rampas son casi grises y en `main` el bloom y el desenfoque
 reparten el color de las luces; (b) sale nítido (sin el desenfoque de `main`) y compite algo más con los personajes; en
-vertical, un aro de fuego del muro del Cauce queda entre los nombres de los enemigos. Prueba: `&desenfocar` y `&bloom`
-ponen el desenfoque y el bloom de `main` antes de la paleta, solo en el combate y en calidad alta. El desenfoque calma
-el fondo y quita el aro; el bloom casi no se nota. **Sin decidir** (Pedro): si el combate lleva desenfoque, y si se
-satura el extremo oscuro de las rampas para recuperar el violeta y el rojo (tocaría rampas que él eligió).
+vertical, un aro de fuego del muro del Cauce queda entre los nombres de los enemigos. **Desenfoque elegido por
+Pedro:** el de `main`, antes de la paleta, solo en el combate y en calidad alta (calma el fondo y quita el aro; el
+bloom casi no se notaba y se quitó). **Sin decidir: el color.** Medido en `main`, lo oscuro es violeta (matiz 252,
+saturación 0,5-0,65) en la Cripta y granate (~350, 0,25-0,4) en el Cauce. Variantes `violeta` / `granate` `suave`,
+`media` y `fuerte` en `variantes.cjs` (`tenidas`: tiñen la mitad oscura de las rampas de piedra y suelo sin tocar la
+luminosidad): `docs/previews/rampas_oscuras_<zona>.png` (combate arriba, mapa abajo). Elegida una, se escribe en
+`hd2d.json` (sus rampas salen de `variantes.cjs`).
 
 Para comparar: `&luzActual` quita la luz de antes, `&vineta=0` la viñeta y `&vineta=1.5` pone otra oscuridad. Visto
 solo en `<zona>_combate_01`, en captura fija.
