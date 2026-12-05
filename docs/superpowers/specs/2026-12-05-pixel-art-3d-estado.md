@@ -91,7 +91,8 @@ color de la zona: en `main` la Cripta es violeta y el Cauce rojizo, en pixel cas
 reparten el color de las luces; (b) sale nítido (sin el desenfoque de `main`) y compite algo más con los personajes; en
 vertical, un aro de fuego del muro del Cauce queda entre los nombres de los enemigos. **Desenfoque elegido por
 Pedro:** el de `main`, antes de la paleta, solo en el combate y en calidad alta (calma el fondo y quita el aro; el
-bloom casi no se notaba y se quitó). **Sin decidir: el color.** Medido en `main`, lo oscuro es violeta (matiz 252,
+bloom casi no se notaba y se quitó). **Color: puestas `violeta fuerte` en la Cripta y `granate media` en el Cauce (recomendación mía, aceptada por Pedro;
+`hd2d.json`; otras salas en `docs/previews/rampas_oscuras_otras.png`).** Medido en `main`, lo oscuro es violeta (matiz 252,
 saturación 0,5-0,65) en la Cripta y granate (~350, 0,25-0,4) en el Cauce. Variantes `violeta` / `granate` `suave`,
 `media` y `fuerte` en `variantes.cjs` (`tenidas`: tiñen la mitad oscura de las rampas de piedra y suelo sin tocar la
 luminosidad): `docs/previews/rampas_oscuras_<zona>.png` (combate arriba, mapa abajo). Elegida una, se escribe en
