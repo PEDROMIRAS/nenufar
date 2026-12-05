@@ -2,7 +2,8 @@
 import sys
 from PIL import Image, ImageDraw, ImageFont
 salida=sys.argv[1]; pares=[a.split('=',1) for a in sys.argv[2:]]
-f=ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial Bold.ttf',22)
+try: f=ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial Bold.ttf',22)
+except OSError: f=ImageFont.truetype('arialbd.ttf',22)  # Windows
 W,H=640,400; Z=(380,330,780,530)
 cols=3; filas=(len(pares)+cols-1)//cols
 o=Image.new('RGB',(cols*(W+10),filas*(H+40+H+10)),(25,25,30)); d=ImageDraw.Draw(o)
