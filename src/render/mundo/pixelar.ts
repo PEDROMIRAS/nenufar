@@ -104,6 +104,9 @@ export function crearPixelado(
        */
       cercano: { value: Number(PRUEBA.get('cercano') ?? 1) },
       pesoPropio: { value: Number(PRUEBA.get('pesoPropio') ?? 0.3) },
+      /** PRUEBA (`&vineta`): la viñeta de `main`, antes de cuantizar (baja por los escalones). 0 = sin viñeta. */
+      vineta: { value: 0 },
+      vinetaOffset: { value: 1 },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -123,6 +126,8 @@ export function crearPixelado(
       uniform vec2 origen;
       uniform float cercano;
       uniform float pesoPropio;
+      uniform float vineta;
+      uniform float vinetaOffset;
       varying vec2 vUv;
 
       vec3 lineal(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
@@ -143,7 +148,9 @@ export function crearPixelado(
         return (float(t[i.x + i.y * 4]) + 0.5) / 16.0;
       }
       void main() {
-        vec3 lab = oklab(clamp(texture2D(tDiffuse, vUv).rgb * brillo, 0.0, 1.0));
+        vec2 v = (vUv - 0.5) * vinetaOffset;
+        vec3 iluminado = mix(texture2D(tDiffuse, vUv).rgb * brillo, vec3(1.0 - vineta), vineta > 0.0 ? dot(v, v) : 0.0);
+        vec3 lab = oklab(clamp(iluminado, 0.0, 1.0));
         // El dibujo sin luz está en lineal (no pasa por el OutputPass): a sRGB.
         vec3 al = clamp(texture2D(tAlbedo, vUv).rgb, 0.0, 1.0);
         al = mix(al * 12.92, 1.055 * pow(al, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, al));

@@ -263,6 +263,11 @@ export class Mundo {
         ),
       );
       this.pixelado.uniforms.tAlbedo!.value = this.albedo.texture;
+      if (PRUEBA.has('vineta')) {
+        // `&vineta` = la oscuridad de `main`; `&vineta=1.5`, otra.
+        this.pixelado.uniforms.vineta!.value = Number(PRUEBA.get('vineta')) || a.vineta.oscuridad;
+        this.pixelado.uniforms.vinetaOffset!.value = a.vineta.offset;
+      }
       this.composer.addPass(this.pixelado);
     } else this.montarEfectos(a);
 
@@ -362,6 +367,11 @@ export class Mundo {
     this.cielo.intensity = aspecto.cielo.intensidad;
     this.principal.color.set(aspecto.principal.color);
     this.principal.intensity = aspecto.principal.intensidad;
+    // PRUEBA: `&luzAntes` pone en pixel art las luces de antes de aclarar la zona (2026-11-20).
+    if (this.pixelado && aspecto.luzPixel && PRUEBA.has('luzAntes')) {
+      this.cielo.intensity = aspecto.luzPixel.cielo;
+      this.principal.intensity = aspecto.luzPixel.principal;
+    }
     const suelos = [...catalogo.values()].filter((t) => t.layer === 'suelo' && !t.solid);
     const deSuelo = new Set(suelos.flatMap((t) => [...cuentaColores(imagenes, t, tam).keys()]));
     const lleno = catalogo.get(`${aspecto.hundido.autotile}_15`);
