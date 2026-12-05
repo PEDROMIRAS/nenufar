@@ -28,3 +28,6 @@ skills-lock.json
 
 # Espacio de trabajo de las habilidades (bocetos del visor y registro de planes)
 .superpowers/
+
+# Vídeos de referencia de la prueba de pixel art (304 MB, demasiado grandes para git)
+docs/superpowers/mockups/referencias-pixel-3d/
