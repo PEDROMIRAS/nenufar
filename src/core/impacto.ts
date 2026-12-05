@@ -110,11 +110,17 @@ export function factorTemblor(ajuste: number, menosMovimiento: boolean): number 
   return menosMovimiento ? 0 : Math.min(1, Math.max(0, ajuste));
 }
 
+/** De 0 a 1 despacio al principio y al final (smoothstep); fuera de 0..1, se queda en el borde. */
+export function suave(x: number): number {
+  const c = Math.min(1, Math.max(0, x));
+  return c * c * (3 - 2 * c);
+}
+
 /** Fase de la entrada al combate `t` segundos después de tocar al monstruo. Escribe en `salida`. */
 export function faseEntrada(t: number, d: ImpactoJson, salida: FaseEntrada): FaseEntrada {
   const { duracion, destello, opacidadDestello } = d.entrada;
   salida.destello = t >= destello ? 0 : opacidadDestello * (1 - t / destello);
-  salida.barrido = Math.min(1, Math.max(0, (t - destello) / (duracion - destello)));
+  salida.barrido = suave((t - destello) / (duracion - destello));
   salida.terminada = t >= duracion;
   return salida;
 }
