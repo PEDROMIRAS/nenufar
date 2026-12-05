@@ -107,8 +107,11 @@ brasa en el mapa: cambian más que en `main` (cuantizar hace escalones del parpa
 magenta del fatuo sobre el camino de la Cripta acompaña a la luz (son los claros rosados de la rampa del camino).
 `pesoPropio` no cambia el parpadeo de la grieta. (3) Fondo del combate: con el desenfoque, el parpadeo de las luces
 movía el tramado de zonas grandes (5-14 % del fondo por fotograma; `main` 0-2 %): **en el combate en pixel las luces no
-parpadean** (0-1,8 %). Sin tramado no mejoraba. **Visto de paso:** la lava del Cauce en pixel se ve apagada y parda;
-en `main` brilla roja con chispas. Sin arreglar.
+parpadean** (0-1,8 %). Sin tramado no mejoraba. **Lava del Cauce:** en pixel se veía apagada y parda (en `main` brilla
+roja con chispas): es una lámina iluminada (Phong) y en pixel tiene menos luz y no hay bloom. Ahora brilla por sí misma
+(`emisivoPixel` 0,3 en `zonas.cauce.hundido`; `&lava=x` para comparar) y la rampa de brasa (2) es más roja (`lava roja
+viva` de `variantes.cjs`: sin ella, el brillo la volvía naranja o la llevaba a la rampa roja de los personajes, rosada).
+Braseros, vetas y hoguera no cambian. Las chispas amarillas de `main` no salen. `docs/previews/pixel_lava_cauce.png`.
 
 Para comparar: `&luzActual` quita la luz de antes, `&vineta=0` la viñeta y `&vineta=1.5` pone otra oscuridad. Visto
 solo en `<zona>_combate_01`, en captura fija.

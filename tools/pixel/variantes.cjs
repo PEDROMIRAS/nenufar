@@ -69,6 +69,11 @@ const V = {
     'granate suave': tenidas([0, 1, 3, 4], 350, 0.25),
     'granate media': tenidas([0, 1, 3, 4], 350, 0.38),
     'granate fuerte': tenidas([0, 1, 3, 4], 350, 0.5),
+    // Lava: la rampa de brasa (2) más roja y saturada, amarilla solo arriba (las chispas).
+    'lava roja': con({ 2: R(2, 0.92, { shift: 45, light: [0.07, 0.62] }) }),
+    'lava roja oscura': con({ 2: R(0, 0.9, { shift: 50, light: [0.05, 0.55] }) }),
+    'lava roja viva': con({ 2: R(10, 0.92, { shift: 35, light: [0.07, 0.62] }) }),
+    'lava anaranjada': con({ 2: R(14, 0.95, { shift: 30, light: [0.08, 0.65] }) }),
   },
 }[z];
 const out = {};

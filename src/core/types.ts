@@ -489,6 +489,8 @@ export interface HundidoHd2d {
   colorFondo: string;
   /** Brillo especular de la lámina (0 = mate). */
   brillo: number;
+  /** PRUEBA (`?pixel`): cuánto brilla la lámina por sí misma en pixel art (la lava, que sin bloom se apaga). */
+  emisivoPixel?: number;
 }
 
 /** Arco de piedra (o de troncos) de cada salida abierta: alto, grosor de los postes y del dintel, y el aro de fuego de encima si lo lleva. */
