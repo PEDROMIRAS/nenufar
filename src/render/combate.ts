@@ -15,6 +15,7 @@ import {
 import { mensajesQueCaben, opacidadMensaje, type MensajesCombate } from '../core/mensajes';
 import { IMPACTO, MENU_COMBATE } from '../data/datos';
 import ritmo from '../data/ritmo.json';
+import { celdaTramado, veloTramado } from './entrada';
 import { ANCHO, aPixel, area, interfaz, rellenarArea } from './pantalla';
 import { movimientoReducido } from './accesibilidad';
 import { dibujarFotograma, type Sprite } from './recursos';
@@ -301,12 +302,7 @@ export function dibujarCombate(ctx: CanvasRenderingContext2D, v: VistaCombate): 
       'center',
     );
   }
-  if (v.negro > 0) {
-    ctx.fillStyle = '#000';
-    ctx.globalAlpha = suave(v.negro);
-    rellenarArea(ctx);
-    ctx.globalAlpha = 1;
-  }
+  veloTramado(ctx, suave(v.negro), celdaTramado(), area.x, area.y, area.ancho, area.alto);
 }
 
 /** Las cuatro zonas del destello (`zonasDestello`), reutilizadas. */

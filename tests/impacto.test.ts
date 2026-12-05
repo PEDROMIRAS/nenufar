@@ -8,8 +8,10 @@ import {
   desplazamiento,
   factorTemblor,
   faseEntrada,
-  franja,
   suave,
+  BAYER4,
+  nivelTramado,
+  tapada,
   juntarPausa,
   pesoDe,
   sumarTrauma,
@@ -120,19 +122,19 @@ describe('pausa y ajuste', () => {
 });
 
 describe('entrada al combate', () => {
-  const fase: FaseEntrada = { destello: 0, barrido: 0, terminada: false };
+  const fase: FaseEntrada = { destello: 0, negro: 0, terminada: false };
   test('destello al empezar que se apaga a los 0,08 s', () => {
-    expect(faseEntrada(0, IMPACTO, fase)).toEqual({ destello: 0.45, barrido: 0, terminada: false });
+    expect(faseEntrada(0, IMPACTO, fase)).toEqual({ destello: 0.45, negro: 0, terminada: false });
     expect(faseEntrada(0.08, IMPACTO, fase).destello).toBe(0);
   });
-  test('barrido de 0,08 a 0,65 s, despacio al principio y al final', () => {
-    expect(faseEntrada(0.365, IMPACTO, fase).barrido).toBeCloseTo(0.5);
+  test('se oscurece de 0,08 a 0,65 s, despacio al principio y al final', () => {
+    expect(faseEntrada(0.365, IMPACTO, fase).negro).toBeCloseTo(0.5);
     // A un cuarto del tiempo lleva menos de un cuarto (arranca suave).
-    expect(faseEntrada(0.08 + 0.57 / 4, IMPACTO, fase).barrido).toBeLessThan(0.25);
+    expect(faseEntrada(0.08 + 0.57 / 4, IMPACTO, fase).negro).toBeLessThan(0.25);
     const fin = faseEntrada(0.65, IMPACTO, fase);
-    expect(fin.barrido).toBe(1);
+    expect(fin.negro).toBe(1);
     expect(fin.terminada).toBe(true);
-    expect(faseEntrada(0.9, IMPACTO, fase).barrido).toBe(1);
+    expect(faseEntrada(0.9, IMPACTO, fase).negro).toBe(1);
   });
   test('suave: 0 y 1 en los bordes, la mitad en medio, y no se sale', () => {
     expect([suave(0), suave(0.5), suave(1), suave(-1), suave(2)]).toEqual([0, 0.5, 1, 0, 1]);
@@ -140,11 +142,21 @@ describe('entrada al combate', () => {
   test('escribe en el objeto que recibe', () => {
     expect(faseEntrada(0.2, IMPACTO, fase)).toBe(fase);
   });
-  test('franjas escalonadas', () => {
-    expect(franja(0, 7, 0)).toBe(0);
-    expect(franja(0, 7, 0.5)).toBe(1);
-    expect(franja(6, 7, 0.5)).toBe(0);
-    expect(franja(6, 7, 1)).toBe(1);
+  test('tramado: cada nivel tapa las celdas del anterior y una más, de ninguna a las 16', () => {
+    expect([
+      nivelTramado(0),
+      nivelTramado(0.5),
+      nivelTramado(1),
+      nivelTramado(-1),
+      nivelTramado(2),
+    ]).toEqual([0, 8, 16, 0, 16]);
+    expect([...BAYER4].sort((a, b) => a - b)).toEqual([...Array(16).keys()]);
+    for (let nivel = 1; nivel <= 16; nivel++) {
+      const antes = BAYER4.filter((_, i) => tapada(i, nivel - 1)).length;
+      const ahora = BAYER4.filter((_, i) => tapada(i, nivel)).length;
+      expect(ahora).toBe(antes + 1);
+      for (let i = 0; i < 16; i++) if (tapada(i, nivel - 1)) expect(tapada(i, nivel)).toBe(true);
+    }
   });
 });
 

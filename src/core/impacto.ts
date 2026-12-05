@@ -39,7 +39,8 @@ export interface ImpactoJson {
     duracion: number;
     destello: number;
     opacidadDestello: number;
-    franjas: number;
+    /** Lado de cada celda del tramado de los fundidos, en píxeles de la sala. */
+    celda: number;
     aparicion: number;
     salida: number;
     vibracion: Vibracion;
@@ -50,8 +51,8 @@ export interface ImpactoJson {
 export interface FaseEntrada {
   /** Opacidad del destello blanco. */
   destello: number;
-  /** Progreso del barrido de franjas, de 0 a 1. */
-  barrido: number;
+  /** Cuánto ha oscurecido el tramado, de 0 a 1. */
+  negro: number;
   terminada: boolean;
 }
 
@@ -120,16 +121,21 @@ export function suave(x: number): number {
 export function faseEntrada(t: number, d: ImpactoJson, salida: FaseEntrada): FaseEntrada {
   const { duracion, destello, opacidadDestello } = d.entrada;
   salida.destello = t >= destello ? 0 : opacidadDestello * (1 - t / destello);
-  salida.barrido = suave((t - destello) / (duracion - destello));
+  salida.negro = suave((t - destello) / (duracion - destello));
   salida.terminada = t >= duracion;
   return salida;
 }
 
-/** Cuánto cubre la franja `i` de `n` (de 0 a 1): empiezan escalonadas y cada una tarda medio barrido. */
-export function franja(i: number, n: number, barrido: number): number {
-  const empieza = n > 1 ? (i / (n - 1)) * 0.5 : 0;
-  return Math.min(1, Math.max(0, (barrido - empieza) / 0.5));
+/** Umbrales del tramado Bayer 4×4 de los fundidos (fila a fila): una celda se tapa cuando el nivel lo pasa. */
+export const BAYER4: readonly number[] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+/** Cuántas de las 16 celdas del 4×4 tapa un fundido que va por `negro` (de 0 a 1): de 0 a 16. */
+export function nivelTramado(negro: number): number {
+  return Math.round(Math.min(1, Math.max(0, negro)) * 16);
 }
+
+/** Si la celda `i` del 4×4 (fila a fila) está tapada en el nivel `nivel` (de 0 a 16). */
+export const tapada = (i: number, nivel: number): boolean => BAYER4[i]! < nivel;
 
 /**
  * Cuánto se mueve la cámara 3D del fondo (en unidades del mundo) para un temblor (`temblorX`, `temblorY`) de la capa
