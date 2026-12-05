@@ -551,8 +551,11 @@ export interface Hd2dJson {
    * azul).
    */
   rampasComunes: string[][];
-  /** Media anchura de la franja de tramado entre dos escalones de una rampa (fracción del salto; 0 = sin tramado). */
-  pixel: { tramado: number };
+  /**
+   * El filtro de pixel art: cuánto mueve el tramado la luminosidad (OKLab) antes de elegir color (0 = sin tramado) y
+   * cuánto pesa la luminosidad frente al tono (más de 1: si no, las sombras se aclaran).
+   */
+  pixel: { tramado: number; pesoLuz: number };
   /**
    * Viento en las hojas. Una onda de `onda` radianes por casilla que va y vuelve en `periodo` segundos y corre cada
    * grumo `pixeles` del dibujo; una ráfaga de otros `pixeles`, cada `periodo` segundos.
@@ -562,7 +565,8 @@ export interface Hd2dJson {
     onda: number;
     periodo: number;
     pixeles: number;
-    rafaga: { pixeles: number; periodo: number; onda: number };
+    /** `umbral`: desde dónde de la subida de cada ráfaga empieza a empujar (0-1). */
+    rafaga: { pixeles: number; periodo: number; onda: number; umbral: number };
   };
   /**
    * Objetos de sprite que se dibujan sin iluminar, con su color tal cual: los que dan luz (la llama del brasero

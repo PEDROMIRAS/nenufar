@@ -73,7 +73,7 @@ export function ponerRampas(
   });
 }
 
-export function crearPixelado(tramado: number) {
+export function crearPixelado(p: { tramado: number; pesoLuz: number }) {
   return {
     uniforms: {
       tDiffuse: { value: null },
@@ -81,8 +81,10 @@ export function crearPixelado(tramado: number) {
       tAlbedo: { value: null as THREE.Texture | null },
       colores: { value: Array.from({ length: COLORES }, () => new THREE.Vector3()) },
       labs: { value: Array.from({ length: COLORES }, () => new THREE.Vector3()) },
-      /** Media anchura de la franja de tramado entre dos escalones (fracción del salto; 0 = sin tramado). */
-      tramado: { value: tramado },
+      /** Cuánto mueve el tramado la luminosidad (OKLab) antes de elegir color (0 = sin tramado). */
+      tramado: { value: p.tramado },
+      /** Cuánto pesa la luminosidad frente al tono al elegir color (más de 1: si no, las sombras se aclaran). */
+      pesoLuz: { value: p.pesoLuz },
       /** Cuánto se aclara el fotograma antes de llevarlo a la paleta (por zona). */
       brillo: { value: 1 },
       /** Cuánto se ha corrido el encuadre, en píxeles del dibujo: la trama se corre con él y no centellea. */
@@ -107,6 +109,7 @@ export function crearPixelado(tramado: number) {
       uniform vec3 colores[RAMPAS * PASOS];
       uniform vec3 labs[RAMPAS * PASOS];
       uniform float tramado;
+      uniform float pesoLuz;
       uniform float brillo;
       uniform vec2 origen;
       uniform float pesoPropio;
@@ -147,12 +150,12 @@ export function crearPixelado(tramado: number) {
         // El tono propio, con el croma que tendría a la luz que recibe el píxel.
         vec2 tono = propio.yz * (lab.x / max(propio.x, 1e-3));
         vec3 t = lab;
-        t.x += (bayer(gl_FragCoord.xy - origen) - 0.5) * tramado * 0.1;
+        t.x += (bayer(gl_FragCoord.xy - origen) - 0.5) * tramado;
         vec3 elegido = colores[0];
         float mejor = 1e9;
         for (int i = 0; i < RAMPAS * PASOS; i++) {
           vec3 d = labs[i] - t;
-          d.x *= 1.4; // la luminosidad pesa algo más: si no, las sombras se aclaran
+          d.x *= pesoLuz;
           vec2 g = labs[i].yz - tono;
           float e = dot(d, d) + pesoPropio * dot(g, g);
           if (e < mejor) { mejor = e; elegido = colores[i]; }

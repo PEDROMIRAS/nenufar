@@ -156,6 +156,8 @@ export class Mundo {
   private readonly albedo = new THREE.WebGLRenderTarget(1, 1, {
     minFilter: THREE.NearestFilter,
     magFilter: THREE.NearestFilter,
+    // Guarda colores lineales: con 8 bits, los casi negros se quedaban sin precisión y el tono propio salía ruidoso.
+    type: THREE.HalfFloatType,
   });
   private readonly cielo: THREE.HemisphereLight;
   private readonly principal: THREE.DirectionalLight;
@@ -172,6 +174,8 @@ export class Mundo {
   /** Vectores de trabajo para proyectar a pantalla y al revés (sin crear nada en el bucle). */
   private readonly pantalla = new THREE.Vector3();
   private readonly rayo = new THREE.Vector3();
+  /** Ancho en píxeles CSS con que se veía la sala al dar tamaño al dibujo (`ajustarTamano`). */
+  private anchoDibujo = 0;
   /** Desenfoque normal del tilt-shift, en fracción de pantalla (depende del tamaño del dibujo). */
   private desenfoqueH = 0;
   private desenfoqueV = 0;
@@ -238,6 +242,8 @@ export class Mundo {
     uv.uRafagaPx.value = vi.rafaga.pixeles;
     uv.uRafagaK.value = vi.rafaga.onda;
     uv.uRafagaW.value = (Math.PI * 2) / vi.rafaga.periodo;
+    uv.uRafagaUmbral.value = vi.rafaga.umbral;
+    uv.uPixelMundo.value = 1 / TAM;
     const t = a.transparencia;
     uniformesTransparencia.uMargen.value = t.margen;
     uniformesTransparencia.uMaximo.value = t.maximo;
@@ -250,7 +256,7 @@ export class Mundo {
     this.composer.addPass(this.tiltH);
     this.composer.addPass(this.tiltV);
     this.composer.addPass(new OutputPass());
-    this.pixelado = new ShaderPass(crearPixelado(a.pixel.tramado));
+    this.pixelado = new ShaderPass(crearPixelado(a.pixel));
     this.pixelado.uniforms.tAlbedo!.value = this.albedo.texture;
     this.pixelado.uniforms.vinetaOffset!.value = a.vineta.offset;
     this.composer.addPass(this.pixelado);
@@ -268,6 +274,12 @@ export class Mundo {
   private encuadrar(): void {
     const r = rectSala();
     const { ancho, alto } = r;
+    // En vertical, la sala se ve mucho más grande en el combate y la portada (cubren la ventana) que en el mapa: el
+    // dibujo cambia de tamaño para seguir a 32 píxeles por casilla.
+    if (ancho !== this.anchoDibujo) {
+      this.ajustarTamano();
+      return;
+    }
     // La sala se corre de píxel en píxel del dibujo (si no, al seguir a la heroína en vertical, todo tiembla), y la
     // trama y la viñeta van pegadas a ella (si no, resbalarían sobre el dibujo y centellearía).
     const d = SALA_ANCHO / ancho;
@@ -290,7 +302,8 @@ export class Mundo {
 
   private ajustarTamano(): void {
     // Un píxel del dibujo es un píxel de la sala (32 por casilla).
-    const densidad = SALA_ANCHO / rectSala().ancho;
+    this.anchoDibujo = rectSala().ancho;
+    const densidad = SALA_ANCHO / this.anchoDibujo;
     const w = Math.round(innerWidth * densidad);
     const h = Math.round(innerHeight * densidad);
     this.renderer.setSize(w, h, false);

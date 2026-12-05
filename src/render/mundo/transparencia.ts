@@ -33,8 +33,10 @@ export const uniformesViento = {
   uRafagaPx: { value: 1 },
   uRafagaK: { value: 0 },
   uRafagaW: { value: 0 },
+  /** Desde dónde de la subida de cada ráfaga empieza a empujar (0-1; más, ráfagas más cortas). */
+  uRafagaUmbral: { value: 0 },
   /** Casillas que mide un píxel del dibujo. */
-  uPixelMundo: { value: 1 / 32 },
+  uPixelMundo: { value: 0 },
 };
 
 const VERTEX_DECL = /* glsl */ `varying vec3 vPosMundo;
@@ -47,6 +49,7 @@ uniform float uVientoPx;
 uniform float uRafagaPx;
 uniform float uRafagaK;
 uniform float uRafagaW;
+uniform float uRafagaUmbral;
 uniform float uPixelMundo;
 #endif
 void main() {`;
@@ -59,7 +62,7 @@ const VERTEX_VIENTO = /* glsl */ `#ifdef VIENTO
   vec3 centro = mm[3].xyz;
   float lugar = dot(centro.xz, uVientoDir);
   float onda = 0.5 + 0.5 * sin(lugar * uVientoK - uVientoT * uVientoW);
-  float rafaga = smoothstep(0.6, 1.0, 0.5 + 0.5 * sin(uVientoT * uRafagaW - lugar * uRafagaK));
+  float rafaga = smoothstep(uRafagaUmbral, 1.0, 0.5 + 0.5 * sin(uVientoT * uRafagaW - lugar * uRafagaK));
   float px = floor(onda * uVientoPx + rafaga * uRafagaPx + 0.5);
   vec3 desp = vec3(uVientoDir.x, 0.0, uVientoDir.y) * px * uPixelMundo;
   transformed += inverse(mat3(mm)) * desp;

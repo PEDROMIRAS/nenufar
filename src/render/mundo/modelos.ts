@@ -212,7 +212,7 @@ export function crearModelo(
       break;
     }
     case 'candelabro': {
-      // Pie, brazo y tres velas con su llama, que brilla (el bloom la recoge).
+      // Pie, brazo y tres velas con su llama, que brilla.
       const [metal = 0xe2b448] = colores(1, calido);
       const oro = materialRuido([metal, 0xa0782c], [0.7, 0.3], azar);
       poner(new THREE.CylinderGeometry(0.03, 0.12, 0.7, 6), oro, 0, 0.35, 0, [1, 1, 1], 0);
