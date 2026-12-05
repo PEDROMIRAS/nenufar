@@ -152,6 +152,8 @@ export class Mundo {
   private readonly tiltV: ShaderPass;
   /** PRUEBA: el filtro de pixel art (`?pixel`), si está puesto. */
   private readonly pixelado: ShaderPass | null = null;
+  /** PRUEBA: si lo último dibujado en pixel art fue el fondo de un combate. */
+  private combatePixel = false;
   /** PRUEBA: el dibujo sin luz, del tamaño del de la escena (de él saca el filtro el material). */
   private readonly albedo = new THREE.WebGLRenderTarget(1, 1, {
     minFilter: THREE.NearestFilter,
@@ -308,6 +310,11 @@ export class Mundo {
       x = Math.round(x * d) / d;
       y = Math.round(y * d) / d;
       this.pixelado?.uniforms.origen!.value.set(Math.round(x * d), -Math.round(y * d));
+    }
+    if (this.pixelado) {
+      // La viñeta va pegada a la sala: si fuera de la pantalla, al seguir a la heroína resbalaría sobre el tramado.
+      const d = SALA_ANCHO / ancho;
+      this.pixelado.uniforms.sala!.value.set(x * d, y * d, this.renderer.domElement.height);
     }
     this.camara.setViewOffset(ancho, alto, -x, -y, innerWidth, innerHeight);
     const s = this.sala2d;
@@ -987,11 +994,14 @@ export class Mundo {
     for (const actualizar of v.animados.values()) actualizar(tiempo);
     for (let i = 0; i < v.ambiente.length; i++) v.ambiente[i]!(tiempo);
     v.hundidos?.actualizar(tiempo);
-    this.puntuales.animar(v.luces, tiempo);
+    // PRUEBA: en el combate en pixel art las luces no parpadean: con el desenfoque, el parpadeo movía el tramado de
+    // zonas grandes (del 5-14 % del fondo por fotograma al 0-2 %, como en `main`).
+    this.puntuales.animar(v.luces, this.combatePixel ? 0 : tiempo);
   }
 
   /** PRUEBA: en pixel art, el desenfoque solo en el fondo del combate y en calidad alta. */
   private efectosPixel(combate: boolean): void {
+    this.combatePixel = combate;
     this.tiltH.enabled = this.tiltV.enabled = combate && calidadAlta;
   }
 

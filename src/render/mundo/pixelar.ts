@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SALA_ALTO, SALA_ANCHO } from '../pantalla';
 
 /**
  * PRUEBA (rama `prueba-pixel`, desechable): filtro de pixel art en dos pasos sobre el fotograma.
@@ -107,6 +108,8 @@ export function crearPixelado(
       /** PRUEBA (`&vineta`): la viñeta de `main`, antes de cuantizar (baja por los escalones). 0 = sin viñeta. */
       vineta: { value: 0 },
       vinetaOffset: { value: 1 },
+      /** Esquina de arriba a la izquierda de la sala y alto del dibujo, en píxeles del dibujo (la viñeta va con la sala). */
+      sala: { value: new THREE.Vector3() },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -128,6 +131,7 @@ export function crearPixelado(
       uniform float pesoPropio;
       uniform float vineta;
       uniform float vinetaOffset;
+      uniform vec3 sala;
       varying vec2 vUv;
 
       vec3 lineal(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
@@ -148,8 +152,11 @@ export function crearPixelado(
         return (float(t[i.x + i.y * 4]) + 0.5) / 16.0;
       }
       void main() {
-        vec2 v = (vUv - 0.5) * vinetaOffset;
-        vec3 iluminado = mix(texture2D(tDiffuse, vUv).rgb * brillo, vec3(1.0 - vineta), vineta > 0.0 ? dot(v, v) : 0.0);
+        // Posición en la sala (0-1) y la viñeta de main desde su centro, sin pasar del máximo de main en las esquinas.
+        vec2 enSala = vec2(gl_FragCoord.x - sala.x, sala.z - gl_FragCoord.y - sala.y) / vec2(${SALA_ANCHO}.0, ${SALA_ALTO}.0);
+        vec2 v = (enSala - 0.5) * vinetaOffset;
+        float cuanto = vineta > 0.0 ? min(dot(v, v), 0.5 * vinetaOffset * vinetaOffset) : 0.0;
+        vec3 iluminado = mix(texture2D(tDiffuse, vUv).rgb * brillo, vec3(1.0 - vineta), cuanto);
         vec3 lab = oklab(clamp(iluminado, 0.0, 1.0));
         // El dibujo sin luz está en lineal (no pasa por el OutputPass): a sRGB.
         vec3 al = clamp(texture2D(tAlbedo, vUv).rgb, 0.0, 1.0);

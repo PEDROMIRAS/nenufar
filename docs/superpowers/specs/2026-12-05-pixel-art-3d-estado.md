@@ -98,6 +98,18 @@ saturación 0,5-0,65) en la Cripta y granate (~350, 0,25-0,4) en el Cauce. Varia
 luminosidad): `docs/previews/rampas_oscuras_<zona>.png` (combate arriba, mapa abajo). Elegida una, se escribe en
 `hd2d.json` (sus rampas salen de `variantes.cjs`).
 
+**Movimiento (2026-12-05):** medido con ráfagas de capturas (scripts en el scratchpad de esa sesión, temporal).
+(1) Al andar en vertical, la viñeta, fija a la pantalla, resbalaba sobre el tramado y duplicaba el centelleo de los
+bordes (Cripta 4,9 → 10,5 %, Cauce 7,3 → 13 % de píxeles que cambian tras alinear la cámara): **la viñeta va ahora
+pegada a la sala** (uniforme `sala` del filtro) y queda como sin viñeta (5,7-7 %). En horizontal se ve igual; en
+vertical el oscuro está en las paredes de los lados de la sala y no en los de la pantalla. (2) Fuego fatuo y grieta de
+brasa en el mapa: cambian más que en `main` (cuantizar hace escalones del parpadeo), pero se ven bien; el anillo
+magenta del fatuo sobre el camino de la Cripta acompaña a la luz (son los claros rosados de la rampa del camino).
+`pesoPropio` no cambia el parpadeo de la grieta. (3) Fondo del combate: con el desenfoque, el parpadeo de las luces
+movía el tramado de zonas grandes (5-14 % del fondo por fotograma; `main` 0-2 %): **en el combate en pixel las luces no
+parpadean** (0-1,8 %). Sin tramado no mejoraba. **Visto de paso:** la lava del Cauce en pixel se ve apagada y parda;
+en `main` brilla roja con chispas. Sin arreglar.
+
 Para comparar: `&luzActual` quita la luz de antes, `&vineta=0` la viñeta y `&vineta=1.5` pone otra oscuridad. Visto
 solo en `<zona>_combate_01`, en captura fija.
 
