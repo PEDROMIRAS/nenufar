@@ -10,6 +10,28 @@ const con = (cambios) => { const r = base.map((x) => x.slice()); for (const [i, 
 const oscuras = (indices, g) =>
   con(Object.fromEntries(indices.map((i) => [i, base[i].map((h) =>
     '#' + [1, 3, 5].map((k) => Math.round(255 * (parseInt(h.slice(k, k + 2), 16) / 255) ** g).toString(16).padStart(2, '0')).join(''))])));
+// Tiñe la mitad oscura de las rampas `indices` hacia el matiz `h` (grados) con saturación `s` (HSL): del todo en el
+// primer escalón y nada a partir del cuarto. La luminosidad no cambia.
+const aHsl = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255);
+  const M = Math.max(r, g, b), m = Math.min(r, g, b), l = (M + m) / 2, d = M - m;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  const h = d === 0 ? 0 : M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, s, l];
+};
+const deHsl = ([h, s, l]) => {
+  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2;
+  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return '#' + [r, g, b].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
+};
+const tenidas = (indices, h, s) =>
+  con(Object.fromEntries(indices.map((i) => [i, base[i].map((c, k) => {
+    const w = Math.max(0, 1 - k / 4);
+    if (w === 0) return c;
+    const [h0, s0, l] = aHsl(c);
+    const dh = ((h - h0 + 540) % 360) - 180; // por el camino corto
+    return deHsl([(h0 + dh * w + 360) % 360, s0 + (s - s0) * w, l]);
+  })])));
 const V = {
   bosque: {
     '1 corregida': con({ 1: R(215, 0.12, { shift: 20 }), 2: R(188, 0.4), 5: R(100, 0.45) }),
@@ -31,6 +53,10 @@ const V = {
     // Piedra y suelo (0-3) más oscuros; oro (4) y camino morado (5) igual.
     'oscuras 1,5': oscuras([0, 1, 2, 3], 1.5),
     'oscuras 2': oscuras([0, 1, 2, 3], 2),
+    // Oscuros violetas como en `main` (medido: matiz 252, saturación 0,5-0,65).
+    'violeta suave': tenidas([0, 1, 2, 3], 252, 0.3),
+    'violeta media': tenidas([0, 1, 2, 3], 252, 0.45),
+    'violeta fuerte': tenidas([0, 1, 2, 3], 252, 0.6),
   },
   cauce: {
     '1 lecho pardo': con({ 3: R(18, 0.25, { light: [0.04, 0.5] }), 4: R(24, 0.3) }),
@@ -39,6 +65,10 @@ const V = {
     // Obsidiana y lecho (0, 1, 3, 4) más oscuros; brasa (2) y fuego (5) igual.
     'oscuras 1,5': oscuras([0, 1, 3, 4], 1.5),
     'oscuras 2': oscuras([0, 1, 3, 4], 2),
+    // Oscuros granates como en `main` (medido: matiz ~350, saturación 0,25-0,4).
+    'granate suave': tenidas([0, 1, 3, 4], 350, 0.25),
+    'granate media': tenidas([0, 1, 3, 4], 350, 0.38),
+    'granate fuerte': tenidas([0, 1, 3, 4], 350, 0.5),
   },
 }[z];
 const out = {};

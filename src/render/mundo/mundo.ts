@@ -152,8 +152,6 @@ export class Mundo {
   private readonly tiltV: ShaderPass;
   /** PRUEBA: el filtro de pixel art (`?pixel`), si está puesto. */
   private readonly pixelado: ShaderPass | null = null;
-  /** PRUEBA: el bloom del fondo del combate en pixel art (`&bloom`). */
-  private readonly bloomPixel: UnrealBloomPass | null = null;
   /** PRUEBA: el dibujo sin luz, del tamaño del de la escena (de él saca el filtro el material). */
   private readonly albedo = new THREE.WebGLRenderTarget(1, 1, {
     minFilter: THREE.NearestFilter,
@@ -255,21 +253,9 @@ export class Mundo {
       p.uniforms.fuerza!.value = a.bordes.fuerza;
     }
     if (PIXEL) {
-      // PRUEBA: `&desenfocar` y `&bloom` ponen en el fondo del combate el desenfoque y el bloom de `main`, antes de la
-      // paleta (reparten el color de las luces por la sala, como en `main`). En el mapa, apagados.
-      if (PRUEBA.has('desenfocar')) {
-        this.composer.addPass(this.tiltH);
-        this.composer.addPass(this.tiltV);
-      }
-      if (PRUEBA.has('bloom')) {
-        this.bloomPixel = new UnrealBloomPass(
-          new THREE.Vector2(SALA_ANCHO, SALA_ALTO),
-          a.bloom.fuerza,
-          a.bloom.radio,
-          a.bloom.umbral,
-        );
-        this.composer.addPass(this.bloomPixel);
-      }
+      // El fondo del combate lleva el desenfoque de `main`, antes de la paleta (elegido por Pedro); el mapa, nítido.
+      this.composer.addPass(this.tiltH);
+      this.composer.addPass(this.tiltV);
       this.composer.addPass(new OutputPass());
       this.pixelado = new ShaderPass(
         crearPixelado(
@@ -1004,10 +990,9 @@ export class Mundo {
     this.puntuales.animar(v.luces, tiempo);
   }
 
-  /** PRUEBA: en pixel art, desenfoque y bloom solo en el fondo del combate (si se pidieron) y en calidad alta. */
+  /** PRUEBA: en pixel art, el desenfoque solo en el fondo del combate y en calidad alta. */
   private efectosPixel(combate: boolean): void {
     this.tiltH.enabled = this.tiltV.enabled = combate && calidadAlta;
-    if (this.bloomPixel) this.bloomPixel.enabled = combate && calidadAlta;
   }
 
   /** Franja enfocada del tilt-shift (0 abajo, 1 arriba) y cuántas veces el desenfoque normal. */
