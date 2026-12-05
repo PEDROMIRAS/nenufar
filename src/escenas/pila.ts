@@ -1,3 +1,4 @@
+import { suave } from '../core/impacto';
 import type { Acciones } from '../core/acciones';
 import type { Escena } from './escena';
 
@@ -68,7 +69,7 @@ export class PilaEscenas {
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = '#000';
-      ctx.globalAlpha = this.velo / this.veloTotal;
+      ctx.globalAlpha = suave(this.velo / this.veloTotal);
       ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
       ctx.restore();
     }

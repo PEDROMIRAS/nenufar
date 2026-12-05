@@ -9,6 +9,7 @@ import {
   factorTemblor,
   faseEntrada,
   franja,
+  suave,
   juntarPausa,
   pesoDe,
   sumarTrauma,
@@ -121,15 +122,20 @@ describe('pausa y ajuste', () => {
 describe('entrada al combate', () => {
   const fase: FaseEntrada = { destello: 0, barrido: 0, terminada: false };
   test('destello al empezar que se apaga a los 0,08 s', () => {
-    expect(faseEntrada(0, IMPACTO, fase)).toEqual({ destello: 0.7, barrido: 0, terminada: false });
+    expect(faseEntrada(0, IMPACTO, fase)).toEqual({ destello: 0.45, barrido: 0, terminada: false });
     expect(faseEntrada(0.08, IMPACTO, fase).destello).toBe(0);
   });
-  test('barrido de 0,08 a 0,5 s', () => {
-    expect(faseEntrada(0.29, IMPACTO, fase).barrido).toBeCloseTo(0.5);
-    const fin = faseEntrada(0.5, IMPACTO, fase);
+  test('barrido de 0,08 a 0,65 s, despacio al principio y al final', () => {
+    expect(faseEntrada(0.365, IMPACTO, fase).barrido).toBeCloseTo(0.5);
+    // A un cuarto del tiempo lleva menos de un cuarto (arranca suave).
+    expect(faseEntrada(0.08 + 0.57 / 4, IMPACTO, fase).barrido).toBeLessThan(0.25);
+    const fin = faseEntrada(0.65, IMPACTO, fase);
     expect(fin.barrido).toBe(1);
     expect(fin.terminada).toBe(true);
     expect(faseEntrada(0.9, IMPACTO, fase).barrido).toBe(1);
+  });
+  test('suave: 0 y 1 en los bordes, la mitad en medio, y no se sale', () => {
+    expect([suave(0), suave(0.5), suave(1), suave(-1), suave(2)]).toEqual([0, 0.5, 1, 0, 1]);
   });
   test('escribe en el objeto que recibe', () => {
     expect(faseEntrada(0.2, IMPACTO, fase)).toBe(fase);

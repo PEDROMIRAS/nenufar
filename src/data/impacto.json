@@ -53,11 +53,11 @@
     "asentar": 0.15
   },
   "entrada": {
-    "duracion": 0.5,
+    "duracion": 0.65,
     "destello": 0.08,
-    "opacidadDestello": 0.7,
+    "opacidadDestello": 0.45,
     "franjas": 7,
-    "aparicion": 0.3,
+    "aparicion": 0.6,
     "salida": 0.25,
     "vibracion": {
       "duracion": 0.15,

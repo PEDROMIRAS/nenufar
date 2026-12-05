@@ -1,3 +1,4 @@
+import { suave } from '../core/impacto';
 import { letrasEnAncho } from '../core/disposicion';
 import { partirTexto } from '../core/texto';
 import { IMPACTO, VERTICAL } from '../data/datos';
@@ -95,7 +96,7 @@ export class EscenaPresentacion implements Escena {
       );
     // Viene de la entrada al combate: aparece desde negro.
     ctx.fillStyle = '#000';
-    ctx.globalAlpha = Math.max(0, 1 - this.t / IMPACTO.entrada.aparicion);
+    ctx.globalAlpha = suave(1 - this.t / IMPACTO.entrada.aparicion);
     rellenarArea(ctx);
     ctx.globalAlpha = 1;
   }

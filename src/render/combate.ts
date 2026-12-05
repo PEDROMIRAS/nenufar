@@ -1,3 +1,4 @@
+import { suave } from '../core/impacto';
 import { camaraAtaque, encuadrar, zoomMaximo, type Encuadre } from '../core/camaraCombate';
 import type { Combate, Luchador } from '../core/combate';
 import { escalaHoja } from '../core/hoja';
@@ -302,7 +303,7 @@ export function dibujarCombate(ctx: CanvasRenderingContext2D, v: VistaCombate): 
   }
   if (v.negro > 0) {
     ctx.fillStyle = '#000';
-    ctx.globalAlpha = Math.min(1, v.negro);
+    ctx.globalAlpha = suave(v.negro);
     rellenarArea(ctx);
     ctx.globalAlpha = 1;
   }

@@ -1,3 +1,4 @@
+import { suave } from './impacto';
 /** Cámara del combate: durante un ataque, la escena se acerca un poco a quien ataca y a quien recibe. */
 export interface CamaraCombateJson {
   /** Cuánto se acerca como mucho (0,1 = un 10 % más grande). */
@@ -22,8 +23,6 @@ export interface Franja {
   arriba: number;
   abajo: number;
 }
-
-const suave = (x: number): number => x * x * (3 - 2 * x);
 
 /** Lo más que se acerca la cámara en un ataque (con `fuerte`, más). Sin zoom en los datos, 1. */
 export function zoomMaximo(d: CamaraCombateJson, fuerte = false, reducido = false): number {
