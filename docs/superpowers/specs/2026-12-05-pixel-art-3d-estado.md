@@ -85,6 +85,15 @@ salía rosa chillón (`cripta_combate_02`): `pesoPropio` de la Cripta pasa de 0,
 Junto al altar del Cauce (`evento_02`) el camino sale lavanda tramado; en `main` también es lavanda (la luz del altar
 es morada), así que se deja.
 
+**Fondo del combate** (`docs/previews/combate_pixel_<zona>.png`, horizontal y 390×844): se lee bien, pero (a) pierde el
+color de la zona: en `main` la Cripta es violeta y el Cauce rojizo, en pixel casi gris oscuro; no es la luz (con
+`&luzActual` igual), sino que los escalones oscuros de las rampas son casi grises y en `main` el bloom y el desenfoque
+reparten el color de las luces; (b) sale nítido (sin el desenfoque de `main`) y compite algo más con los personajes; en
+vertical, un aro de fuego del muro del Cauce queda entre los nombres de los enemigos. Prueba: `&desenfocar` y `&bloom`
+ponen el desenfoque y el bloom de `main` antes de la paleta, solo en el combate y en calidad alta. El desenfoque calma
+el fondo y quita el aro; el bloom casi no se nota. **Sin decidir** (Pedro): si el combate lleva desenfoque, y si se
+satura el extremo oscuro de las rampas para recuperar el violeta y el rojo (tocaría rampas que él eligió).
+
 Para comparar: `&luzActual` quita la luz de antes, `&vineta=0` la viñeta y `&vineta=1.5` pone otra oscuridad. Visto
 solo en `<zona>_combate_01`, en captura fija.
 
