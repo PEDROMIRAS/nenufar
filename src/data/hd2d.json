@@ -10,6 +10,9 @@
   "desenfoque": 2.4,
   "combate": { "desenfoque": 3, "foco": 0.5 },
   "relieve": { "radio": 5, "detalle": 0.35, "fuerza": 2.5, "escala": 1.5, "suelo": 0.6 },
+  "rampasComunes": [
+    ["#0c2a5a","#0f4482","#1263ac","#1388d6","#29abec","#53c5ed","#7ddaf0","#a5eaf3"]
+  ],
   "viento": {
     "direccion": [1, 0.25],
     "onda": 0.35,
@@ -73,6 +76,7 @@
     "hoguera": {
       "color": "#ff9a4a",
       "intensidad": 20,
+      "intensidadPixel": 8,
       "alcance": 8,
       "alto": 0.55,
       "parpadeo": 0.18,

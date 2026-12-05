@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { compararLuces } from '../../core/luces';
 import type { Hd2dJson, LuzHd2d } from '../../core/types';
+import { MODO_PIXEL } from './pixelar';
 
 /** Luces puntuales que hay siempre en la escena: cambiar cuántas hay obliga a recompilar los materiales. */
 const PUNTUALES = 4;
@@ -62,8 +63,8 @@ export class Puntuales {
       luz.position.set(l.x, l.luz.alto, l.z);
       const p = l.luz.parpadeo;
       const t = tiempo + l.fase;
-      luz.intensity =
-        l.luz.intensidad * (1 + p * Math.sin(t * 13) + p * 0.6 * Math.sin(t * 7.3 + 1));
+      const base = (MODO_PIXEL && l.luz.intensidadPixel) || l.luz.intensidad;
+      luz.intensity = base * (1 + p * Math.sin(t * 13) + p * 0.6 * Math.sin(t * 7.3 + 1));
     }
   }
 }

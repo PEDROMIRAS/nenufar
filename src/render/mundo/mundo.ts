@@ -361,6 +361,7 @@ export class Mundo {
       ponerRampas(
         this.pixelado.uniforms,
         otras ? (JSON.parse(atob(otras)) as string[][]) : aspecto.rampas,
+        this.a.rampasComunes ?? [],
       );
       if (!PRUEBA.has('brillo') && aspecto.brillo)
         this.pixelado.uniforms.brillo!.value = aspecto.brillo;

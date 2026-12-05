@@ -37,8 +37,8 @@ export function inyectarAlbedo(shader: THREE.WebGLProgramParametersWithUniforms)
 /** En el modo pixel art, todos los materiales sin parche propio llevan la salida sin luz. Antes de compilar nada. */
 if (MODO_PIXEL) THREE.Material.prototype.onBeforeCompile = inyectarAlbedo;
 
-/** Rampas por zona y escalones por rampa (el sombreador las recorre enteras). */
-export const RAMPAS = 10;
+/** Rampas (las 10 de la zona y las comunes) y escalones por rampa (el sombreador las recorre enteras). */
+export const RAMPAS = 11;
 export const PASOS = 8;
 const COLORES = RAMPAS * PASOS;
 
@@ -57,18 +57,20 @@ function oklab(r: number, g: number, b: number, destino: THREE.Vector3): void {
 }
 
 /**
- * Pone las rampas de la zona (10 de 8 colores «#rrggbb», cada una de oscura a clara) en el filtro; si no están
- * completas, no cambia nada.
+ * Pone en el filtro las rampas de la zona y las comunes a todas (el agua de la fuente), de 8 colores «#rrggbb» cada
+ * una, de oscura a clara; si entre todas no son `RAMPAS` completas, no cambia nada.
  */
 export function ponerRampas(
   uniforms: Record<string, THREE.IUniform>,
   rampas: readonly (readonly string[])[] | undefined,
+  comunes: readonly (readonly string[])[],
 ): void {
-  if (!rampas || rampas.length !== RAMPAS || rampas.some((r) => r.length !== PASOS)) return;
+  const todas = [...(rampas ?? []), ...comunes];
+  if (todas.length !== RAMPAS || todas.some((r) => r.length !== PASOS)) return;
   const colores = uniforms.colores!.value as THREE.Vector3[];
   const labs = uniforms.labs!.value as THREE.Vector3[];
   const c = new THREE.Color();
-  rampas.flat().forEach((h, i) => {
+  todas.flat().forEach((h, i) => {
     // THREE.Color guarda en lineal; el filtro trabaja en sRGB.
     c.set(h).convertLinearToSRGB();
     colores[i]!.set(c.r, c.g, c.b);

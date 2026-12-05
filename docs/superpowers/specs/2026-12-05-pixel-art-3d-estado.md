@@ -44,7 +44,8 @@ instala él en una sesión interactiva. Sus técnicas se replican en código.
    - **Modo por defecto (`cercano=1`):** el color de la paleta más cercano al iluminado, penalizando el que se aleja del
      tono propio (`pesoPropio` por zona). Conserva el color de la luz. `&cercano=0` da la B pura (rampa por el tono propio,
      escalón por la luz; pierde el color de la luz).
-4. **Rampas por zona** en `src/data/hd2d.json` → `zonas.<zona>.rampas` (10×8 colores), más `brillo` y `pesoPropio`.
+4. **Rampas por zona** en `src/data/hd2d.json` → `zonas.<zona>.rampas` (10×8 colores, más la rampa de agua común de
+   `rampasComunes`), más `brillo` y `pesoPropio`.
    6 rampas de material medidas sobre los tilesets (`tools/pixel/rampas_medidas.cjs`, k-medias + `P.hueRampFrom`) y
    afinadas con Pedro, y 4 fijas para personajes (verde, rojo, oro, lavanda). Elecciones de Pedro:
    - Bosque: «la 1 con la hierba de la 2» (verdes vivos, piedra gris, agua 188°).
@@ -116,9 +117,13 @@ Braseros, vetas y hoguera no cambian. Las chispas amarillas de `main` no salen. 
 **Revisión del resto (2026-12-05)**, `docs/previews/revision_*.png`: el combate del Bosque y las Ruinas con desenfoque y
 los jefes (Guardián, Gólem, Sacerdote; también en vertical) se leen bien y se parecen a `main` (en pixel el Bosque algo
 más claro y verde y las Ruinas algo más amarillas); la calidad baja (mapa de tres zonas y combate) está bien; la portada
-en vertical, bien. **Pendiente:** la fuente sale con el agua cian pálida, casi gris, y la piedra grisácea (en `main`
-azul saturada y brillante; está en las cuatro zonas) y la hoguera de la portada hace una mancha amarilla y blanca más
-grande que en `main`. **Sin ver:** la presentación de los jefes (`?combate` se la salta). **Rendimiento** (móvil vertical
+en vertical, bien. **Fuente, arreglada:** el agua salía cian pálida en el Bosque, lila en las Ruinas, casi blanca en la
+Cripta y rosada en el Cauce (solo el Bosque tenía una rampa azul). Ahora hay una rampa de agua común a todas las zonas
+(`rampasComunes` en `hd2d.json`, que se suma a las 10 de cada zona: el filtro tiene 11), del azul medido en `main`
+(matiz 202) con saturación 0,85: con 0,6 o empezando más clara, la piedra gris azulada de la fuente se iba al azul.
+Sin cambios en las demás salas (`docs/previews/pixel_fuente.png`). **Hoguera, arreglada:** hacía una mancha amarilla y
+blanca más grande que en `main`; su luz lleva `intensidadPixel` 8 (20 fuera del modo pixel), un campo nuevo de las luces
+de `hd2d.json` (`docs/previews/pixel_hoguera.png`). **Sin ver:** la presentación de los jefes (`?combate` se la salta). **Rendimiento** (móvil vertical
 emulado, 390×844, dpr 3, CPU ×4; este Chrome dibuja a 165 Hz): mapa de la Cripta y combate del Cauce, igual que `main`
 (165 fps, p95 6 ms); sala de descanso del Cauce, 128 fps (p95 12 ms); ningún fotograma de más de 33 ms. La GPU no se
 puede frenar: el coste de dibujar dos veces en un móvil real sigue sin medir.

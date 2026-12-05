@@ -437,6 +437,8 @@ export type Mejora = 'pv' | 'pm' | 'ataque' | 'magia' | 'defensa' | 'velocidad' 
 export interface LuzHd2d {
   color: string;
   intensidad: number;
+  /** PRUEBA (`?pixel`): la intensidad en pixel art, si ahí deslumbra (la hoguera). */
+  intensidadPixel?: number;
   /** Casillas hasta donde llega, y altura sobre el suelo. */
   alcance: number;
   alto: number;
@@ -547,6 +549,11 @@ export interface ZonaHd2d {
 
 /** `src/data/hd2d.json`: el aspecto HD-2D del mapa. */
 export interface Hd2dJson {
+  /**
+   * PRUEBA (`?pixel`): rampas que se añaden a las 10 de cada zona (el agua de la fuente, que sale en todas y en casi
+   * ninguna paleta hay azul).
+   */
+  rampasComunes?: string[][];
   /**
    * PRUEBA (`?pixel`): viento en las hojas. Una onda de `onda` radianes por casilla que va y vuelve en `periodo`
    * segundos y corre cada grumo `pixeles` del dibujo; una ráfaga de otros `pixeles`, cada `periodo` segundos.
